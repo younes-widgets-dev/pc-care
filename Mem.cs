@@ -71,11 +71,11 @@ namespace PCCare
         public static string SelfTest()
         {
             StringBuilder o = new StringBuilder();
-            ProcessStartInfo i = new ProcessStartInfo("ping.exe", "-t 127.0.0.1"); i.CreateNoWindow = true; i.UseShellExecute = false;
+            string dum = Path.Combine(Path.GetTempPath(), "zzpingdummy.exe"); File.Copy(Environment.SystemDirectory + "\\PING.EXE", dum, true); ProcessStartInfo i = new ProcessStartInfo(dum, "-t 127.0.0.1"); i.CreateNoWindow = true; i.UseShellExecute = false;
             using (Process d = Process.Start(i))
             {
                 System.Threading.Thread.Sleep(1000);
-                List<ProcRow> t = Top(500); ProcRow ping = t.Find(x => string.Equals(x.Name, "ping", StringComparison.OrdinalIgnoreCase)); ProcRow sys = t.Find(x => string.Equals(x.Name, "svchost", StringComparison.OrdinalIgnoreCase)); ProcRow me = t.Find(x => string.Equals(x.Name, "PCCare", StringComparison.OrdinalIgnoreCase));
+                List<ProcRow> t = Top(500); ProcRow ping = t.Find(x => string.Equals(x.Name, "zzpingdummy", StringComparison.OrdinalIgnoreCase)); ProcRow sys = t.Find(x => string.Equals(x.Name, "svchost", StringComparison.OrdinalIgnoreCase)); ProcRow me = t.Find(x => string.Equals(x.Name, "PCCare", StringComparison.OrdinalIgnoreCase));
                 o.AppendLine("RESULT mem totals " + Totals() + " groups=" + t.Count + " pingFound=" + (ping != null) + " svchostProtected=" + (sys != null && sys.Protected) + " pccareProtected=" + (me != null && me.Protected));
                 if (ping != null)
                 {
