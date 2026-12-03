@@ -488,6 +488,9 @@ namespace PCCare
         public static List<Tweak> All = new List<Tweak> {
             new Tweak("menudelay", "Instant menus", "Removes the 400 ms wait before sub-menus open. Takes effect after sign-out.", @"Control Panel\Desktop", "MenuShowDelay", RegistryValueKind.String, "0"),
             new Tweak("startupdelay", "No delay for startup apps", "Windows waits several seconds before launching your startup apps. This removes the wait, so the desktop is usable sooner after login.", @"Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "StartupDelayInMSec", RegistryValueKind.DWord, 0),
+            new Tweak("notransp", "Turn off window transparency", "Removes the see-through effect on Windows 11 surfaces. Lighter on the graphics chip.", @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", RegistryValueKind.DWord, 0),
+            new Tweak("noanim", "Faster window minimize/restore", "Turns off the minimize and restore animation, so windows open and close at once.", @"Control Panel\Desktop\WindowMetrics", "MinAnimate", RegistryValueKind.String, "0"),
+            new Tweak("notbanim", "No taskbar animations", "Turns off taskbar button animations.", @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarAnimations", RegistryValueKind.DWord, 0),
             new Tweak("websearch", "Faster Start search (no web results)", "Turns off Bing web suggestions in Start search, so searching is faster and stays local. Takes effect after sign-out.", @"Software\Policies\Microsoft\Windows\Explorer", "DisableSearchBoxSuggestions", RegistryValueKind.DWord, 1)
         };
     }
@@ -623,7 +626,7 @@ namespace PCCare
         {
             Text = "PC Care - automatic cleaning and speed"; Width = 760; Height = 700; StartPosition = FormStartPosition.CenterScreen;
             TabControl tabs = new TabControl(); tabs.Dock = DockStyle.Fill;
-            tabs.TabPages.Add(JobsTab()); tabs.TabPages.Add(KeyTab()); tabs.TabPages.Add(TweaksTab()); tabs.TabPages.Add(ToolsTab()); tabs.TabPages.Add(LogTab());
+            tabs.TabPages.Add(JobsTab()); tabs.TabPages.Add(KeyTab()); tabs.TabPages.Add(new BoostTab()); tabs.TabPages.Add(TweaksTab()); tabs.TabPages.Add(ToolsTab()); tabs.TabPages.Add(LogTab());
             tabs.SelectedIndexChanged += delegate { LoadLog(); };
             Controls.Add(tabs);
             refresh.Interval = 3000; refresh.Tick += delegate { UpdateStatus(); }; refresh.Start();
@@ -806,6 +809,7 @@ namespace PCCare
         [STAThread]
         static void Main(string[] args)
         {
+            if (args.Length > 0 && args[0] == "--selftest") { BoostCore.SelfTest(); return; }
             Crash.Install();
             Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
             if (args.Length > 0 && args[0] == "--deep") { try { Jobs.Deep(); } catch (Exception ex) { Log.Add("ERROR " + ex); } return; }

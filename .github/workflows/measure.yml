@@ -50,4 +50,10 @@ jobs:
           $cmdline = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -ErrorAction SilentlyContinue).PCCare
           Write-Host "RUNCMD $cmdline"
           if ($cmdline) { Start-Process cmd -ArgumentList "/c start `"`" $cmdline" -WindowStyle Hidden; Start-Sleep 5; $a = Get-Process PCCare -ErrorAction SilentlyContinue; Write-Host "RESULT logon-launch running=$([bool]$a)" } else { Write-Host "RESULT logon-launch NO RUN ENTRY" }
+          Write-Host "---- boost selftest"
+          Get-Process PCCare -ErrorAction SilentlyContinue | Stop-Process -Force
+          $sw = [Diagnostics.Stopwatch]::StartNew()
+          Start-Process "$pwd\out\PCCare.exe" -ArgumentList "--selftest" -Wait
+          Write-Host "RESULT selftest seconds=$([math]::Round($sw.Elapsed.TotalSeconds,1))"
+          Get-Content "$env:APPDATA\PCCare\selftest.txt"
           exit 0
