@@ -186,16 +186,16 @@ namespace PCCare
             try
             {
                 Cfg.Load();
-                using (RegistryKey k = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")) k.SetValue("PCCareTestItem", "C:\\Windows\\notepad.exe");
-                List<StartItem> l = Startup(); StartItem t = l.Find(x => x.Name == "PCCareTestItem");
+                using (RegistryKey k = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")) k.SetValue("ZzTestItem", "C:\\Windows\\notepad.exe");
+                List<StartItem> l = Startup(); StartItem t = l.Find(x => x.Name == "ZzTestItem");
                 o.AppendLine("RESULT startup listed=" + l.Count + " found=" + (t != null));
                 if (t != null)
                 {
                     bool a = SetStartup(t, true); bool off = IsOff(t.Approval, t.Name); bool b = SetStartup(t, false); bool on = !IsOff(t.Approval, t.Name);
                     o.AppendLine("RESULT startup disable=" + a + " off=" + off + " undo=" + b + " backOn=" + on);
                 }
-                Startup().ForEach(x => { if (x.Name == "PCCareTestItem") { } });
-                using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true)) k.DeleteValue("PCCareTestItem", false);
+                Startup().ForEach(x => { if (x.Name == "ZzTestItem") { } });
+                using (RegistryKey k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true)) k.DeleteValue("ZzTestItem", false);
                 StartItem lk = new StartItem(); lk.Name = "SecurityHealth"; lk.Locked = true; lk.Src = "HKLM"; lk.Approval = "Run";
                 o.AppendLine("RESULT locked-item-refused=" + (!SetStartup(lk, true)));
                 string p0 = ActivePlan(); bool h = HighPlan(true); string p1 = ActivePlan(); bool u = HighPlan(false); string p2 = ActivePlan();
