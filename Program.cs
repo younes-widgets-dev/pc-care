@@ -821,6 +821,8 @@ namespace PCCare
             m.Items.Add("Open PC Care", null, delegate { SettingsForm.ShowIt(); });
             m.Items.Add("Run all jobs now", null, delegate { if (Engine.Busy) return; List<Job> l = new List<Job>(); foreach (Job j in Jobs.All) if (Engine.JobOn(j)) l.Add(j); Engine.RunAsync(l, true); });
             ToolStripMenuItem pz = new ToolStripMenuItem("Pause"); pz.Click += delegate { Engine.Paused = !Engine.Paused; pz.Text = Engine.Paused ? "Resume" : "Pause"; }; m.Items.Add(pz);
+            m.Items.Add("Pause for 1 hour", null, delegate { Engine.Paused = true; pz.Text = "Resume"; System.Windows.Forms.Timer pt = new System.Windows.Forms.Timer(); pt.Interval = 3600000; pt.Tick += delegate { pt.Stop(); Engine.Paused = false; pz.Text = "Pause"; }; pt.Start(); });
+            m.Items.Add("Open data folder (log, settings)", null, delegate { try { Process.Start("explorer.exe", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PCCare")); } catch { } });
             m.Items.Add("Exit", null, delegate { LangKey.Remove(); Tray.Visible = false; Cfg.Save(); Application.Exit(); });
             Tray.ContextMenuStrip = m; Tray.DoubleClick += delegate { SettingsForm.ShowIt(); };
             try { TrayGuard.Install(); } catch { }
