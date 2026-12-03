@@ -759,7 +759,27 @@ namespace PCCare
             }
             catch { }
         }
-        public static void SetAutostart(bool on) { SetAutostartRaw(on); if (on) Approve(); }
+        public static void SetAutostart(bool on) { SetAutostartRaw(on); if (on) { Approve(); Boost(); } else { try { System.Diagnostics.ProcessStartInfo q = new System.Diagnostics.ProcessStartInfo("schtasks.exe", "/delete /tn \"PCCare_Logon\" /f"); q.CreateNoWindow = true; q.UseShellExecute = false; System.Diagnostics.Process.Start(q); } catch { } } }
+        // Start faster at logon: no Windows startup-apps delay, plus a logon task (runs at once, not after the desktop settles).
+        public static void Boost()
+        {
+            try { using (RegistryKey k = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize")) k.SetValue("StartupDelayInMSec", 0, RegistryValueKind.DWord); } catch { }
+            try
+            {
+                string exe = Application.ExecutablePath; string key = "PCCare_Task" + exe.GetHashCode();
+                using (RegistryKey k = Registry.CurrentUser.CreateSubKey(@"Software\PCCare")) { if ((k.GetValue("TaskFor") as string) == exe) return; k.SetValue("TaskFor", exe); }
+                System.Threading.ThreadPool.QueueUserWorkItem(delegate
+                {
+                    try
+                    {
+                        System.Diagnostics.ProcessStartInfo q = new System.Diagnostics.ProcessStartInfo("schtasks.exe", "/create /tn \"PCCare_Logon\" /tr \"\\\"" + exe + "\\\"\" /sc onlogon /delay 0000:00 /rl limited /f");
+                        q.CreateNoWindow = true; q.UseShellExecute = false; System.Diagnostics.Process.Start(q);
+                    }
+                    catch { }
+                });
+            }
+            catch { }
+        }
         static void SetAutostartRaw(bool on)
         {
             try { using (RegistryKey k = Registry.CurrentUser.CreateSubKey(RunKey)) { if (on) k.SetValue("PCCare", "\"" + Application.ExecutablePath + "\""); else k.DeleteValue("PCCare", false); } } catch { }
@@ -791,6 +811,7 @@ namespace PCCare
             if (first) { Tray.ShowBalloonTip(6000, "PC Care is running", "It cleans and speeds up your PC quietly in the background. Open it from the tray icon.", ToolTipIcon.Info); SettingsForm.ShowIt(); }
             tick = new System.Windows.Forms.Timer(); tick.Interval = 60000; tick.Tick += delegate { try { LangKey.Ensure(); } catch { } try { Engine.Tick(); } catch (Exception ex) { Log.Add("ERROR " + ex); } };
             System.Windows.Forms.Timer first1 = new System.Windows.Forms.Timer(); first1.Interval = 45000; first1.Tick += delegate { first1.Stop(); try { Engine.Tick(); } catch { } tick.Start(); }; first1.Start();
+            Common.Slim.Start();
             Application.Run();
             GC.KeepAlive(mx);
         }

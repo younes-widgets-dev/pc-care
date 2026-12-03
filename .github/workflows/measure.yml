@@ -1,0 +1,43 @@
+name: measure
+on:
+  workflow_dispatch:
+  push:
+    branches: [wip]
+jobs:
+  measure:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build new
+        run: dotnet build PCCare.csproj -c Release -o out
+      - name: Measure old vs new
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms
+          New-Item old -ItemType Directory -Force | Out-Null
+          Invoke-WebRequest "https://github.com/younes-widgets-dev/pc-care/releases/download/latest/PCCare.exe" -OutFile "old\PCCare.exe"
+          function Measure-App($path, $label) {
+            Get-Process PCCare -ErrorAction SilentlyContinue | Stop-Process -Force
+            Start-Sleep 1
+            $p = Start-Process $path -PassThru
+            Start-Sleep 8
+            $p.Refresh(); $ws8 = [math]::Round($p.WorkingSet64/1MB,1); $pm8 = [math]::Round($p.PrivateMemorySize64/1MB,1)
+            $c0 = $p.TotalProcessorTime.TotalMilliseconds
+            Start-Sleep 30
+            $p.Refresh(); $c1 = $p.TotalProcessorTime.TotalMilliseconds
+            $ws38 = [math]::Round($p.WorkingSet64/1MB,1); $pm38 = [math]::Round($p.PrivateMemorySize64/1MB,1)
+            $alive = -not $p.HasExited
+            $cpu = [math]::Round(($c1-$c0)/30000*100,2)
+            Write-Host "RESULT $label alive=$alive WS@8s=${ws8}MB WS@38s=${ws38}MB Private@38s=${pm38}MB CPU%idle=$cpu threads=$($p.Threads.Count) handles=$($p.HandleCount)"
+            $p | Stop-Process -Force
+          }
+          Measure-App "$pwd\old\PCCare.exe" "OLD"
+          reg delete "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v PCCare /f 2>$null
+          Measure-App "$pwd\out\PCCare.exe" "NEW"
+          Start-Sleep 2
+          Write-Host "RunKey:"; (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run").PCCare
+          Write-Host "Approved:"; (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run").PCCare -join ","
+          Write-Host "StartupDelay:"; (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize" -ErrorAction SilentlyContinue).StartupDelayInMSec
+          Write-Host "Task:"; schtasks /query /tn "PCCare_Logon" 2>&1
+          Get-ChildItem "$env:APPDATA\PCCare" -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "file: $($_.Name)" }
+          if (Test-Path "$env:APPDATA\PCCare\startup.log") { Get-Content "$env:APPDATA\PCCare\startup.log" }
