@@ -36,10 +36,18 @@ jobs:
           Remove-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name PCCare -ErrorAction SilentlyContinue
           Measure-App "$pwd\out\PCCare.exe" "NEW"
           Start-Sleep 2
-          Write-Host "RunKey:"; (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run").PCCare
-          Write-Host "Approved:"; (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run").PCCare -join ","
-          Write-Host "StartupDelay:"; (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize" -ErrorAction SilentlyContinue).StartupDelayInMSec
-          Write-Host "Task:"; cmd /c "schtasks /query /tn PCCare_Logon 2>&1"
+          $ErrorActionPreference = 'Continue'
+          Write-Host "---- autostart check"
+          cmd /c 'reg query HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v PCCare 2>&1'
+          cmd /c 'reg query HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run /v PCCare 2>&1'
+          cmd /c 'reg query HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize /v StartupDelayInMSec 2>&1'
+          cmd /c 'schtasks /query /tn PCCare_Logon 2>&1'
           Get-ChildItem "$env:APPDATA\PCCare" -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "file: $($_.Name)" }
           if (Test-Path "$env:APPDATA\PCCare\startup.log") { Get-Content "$env:APPDATA\PCCare\startup.log" }
+          Write-Host "---- simulate logon: stop app, launch exactly like the Run entry"
+          Get-Process PCCare -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep 2
+          $cmdline = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -ErrorAction SilentlyContinue).PCCare
+          Write-Host "RUNCMD $cmdline"
+          if ($cmdline) { Start-Process cmd -ArgumentList "/c start `"`" $cmdline" -WindowStyle Hidden; Start-Sleep 5; $a = Get-Process PCCare -ErrorAction SilentlyContinue; Write-Host "RESULT logon-launch running=$([bool]$a)" } else { Write-Host "RESULT logon-launch NO RUN ENTRY" }
           exit 0
