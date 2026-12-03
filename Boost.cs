@@ -223,6 +223,7 @@ namespace PCCare
             o.AppendLine("RESULT arm found=" + ArmCtl.Find().Count + " atk-excluded=" + !ArmCtl.Match("ATKWMIACPIIOZzTest") + " fan-excluded=" + !ArmCtl.Match("AsusFanControl"));
             Func<string, object> st = delegate (string n) { return Registry.GetValue(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\" + n, "Start", -1); };
             Func<string, bool> run = delegate (string n) { return ArmCtl.Find().Exists(x => x.Name == n && x.Running); };
+            o.AppendLine(AtkLite.SelfTest());
             List<string> c = ArmCtl.PauseCmds(false); ArmCtl.Exec(c, true); System.Threading.Thread.Sleep(2500);
             o.AppendLine("RESULT arm default-pause start=" + st("ArmouryCrateServiceZzTest") + " running=" + run("ArmouryCrateServiceZzTest") + " atk-start=" + st("ATKWMIACPIIOZzTest"));
             ArmCtl.Exec(ArmCtl.ResumeCmds(), true); System.Threading.Thread.Sleep(2500);
@@ -311,6 +312,17 @@ namespace PCCare
             Btn("Pause Armoury Crate", 8, y, delegate { if (!ArmCtl.Paused) { ArmCtl.Exec(ArmCtl.PauseCmds(armStrong.Checked), false); armSt.Text = "Pause requested (admin). Press Refresh in a few seconds."; } });
             Btn("Resume Armoury Crate", 180, y, delegate { ArmCtl.Exec(ArmCtl.ResumeCmds(), false); armSt.Text = "Resume requested (admin)."; });
             Btn("Refresh status", 350, y, delegate { armSt.Text = ArmCtl.Describe(); }); y += 44;
+
+            Head("2c. Performance mode and battery charge limit (without Armoury Crate)", y); y += 24;
+            Label pmS = new Label(); pmS.Left = 8; pmS.Top = y; pmS.Width = 700; pmS.Height = 34; pmS.Text = "Press Read to see the current values."; Controls.Add(pmS); y += 38;
+            Label pmN = new Label(); pmN.Left = 8; pmN.Top = y; pmN.Width = 700; pmN.Height = 64; pmN.ForeColor = Color.DarkRed; pmN.Text = "These send the same ASUS firmware settings Armoury Crate uses (Silent / Performance / Turbo, and the 60 / 80 / 100 % charge limit). Each press asks for one admin approval. NOT tested on a real laptop yet. Armoury Crate or a BIOS update may set them back. The Windows power plan below is separate."; Controls.Add(pmN); y += 68;
+            Btn("Silent", 8, y, delegate { pmS.Text = AtkLite.RunElevated(AtkLite.PerfMode, 2); });
+            Btn("Performance", 180, y, delegate { pmS.Text = AtkLite.RunElevated(AtkLite.PerfMode, 0); });
+            Btn("Turbo", 350, y, delegate { pmS.Text = AtkLite.RunElevated(AtkLite.PerfMode, 1); });
+            Btn("Read current", 520, y, delegate { pmS.Text = AtkLite.Current(); }); y += 38;
+            Btn("Charge limit 60 %", 8, y, delegate { pmS.Text = AtkLite.RunElevated(AtkLite.BatLimit, 60); });
+            Btn("Charge limit 80 %", 180, y, delegate { pmS.Text = AtkLite.RunElevated(AtkLite.BatLimit, 80); });
+            Btn("Charge limit 100 %", 350, y, delegate { pmS.Text = AtkLite.RunElevated(AtkLite.BatLimit, 100); }); y += 44;
 
             Head("3. Power plan", y); y += 24;
             plan = new Label(); plan.Left = 8; plan.Top = y + 6; plan.Width = 330; plan.Height = 34; plan.Text = "Active: " + BoostCore.ActivePlan().Split('|').GetValue(BoostCore.ActivePlan().Contains("|") ? 1 : 0); Controls.Add(plan);

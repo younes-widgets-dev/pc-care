@@ -821,6 +821,7 @@ namespace PCCare
         static void Main(string[] args)
         {
             if (args.Length > 0 && args[0] == "--dummysvc") { System.ServiceProcess.ServiceBase.Run(new DummySvc()); return; }
+            if (args.Length > 0 && args[0] == "--atk") { Cfg.Load(); AtkLite.Cli(args); return; }
             if (args.Length > 0 && args[0] == "--armtest") { Cfg.Load(); File.WriteAllText(Path.Combine(Cfg.Dir, "armtest.txt"), BoostCore.ArmTest()); return; }
             if (args.Length > 1 && args[0] == "--shots") { Shots(args[1]); return; }
             if (args.Length > 0 && args[0] == "--selftest") { BoostCore.SelfTest(); try { File.AppendAllText(Path.Combine(Cfg.Dir, "selftest.txt"), "RESULT stage mem\n"); File.AppendAllText(Path.Combine(Cfg.Dir, "selftest.txt"), Mem.SelfTest()); File.AppendAllText(Path.Combine(Cfg.Dir, "selftest.txt"), "RESULT stage uninst\n"); File.AppendAllText(Path.Combine(Cfg.Dir, "selftest.txt"), Uninst.SelfTest()); } catch (Exception ex) { File.AppendAllText(Path.Combine(Cfg.Dir, "selftest.txt"), "RESULT uninst EXCEPTION " + ex.Message + "\n"); } return; }
