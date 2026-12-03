@@ -211,7 +211,7 @@ namespace Common
             try
             {
                 IntPtr h = GetForegroundWindow(); if (h == IntPtr.Zero) return false;
-                uint pid; GetWindowThreadProcessId(h, out pid); XX
+                uint pid; GetWindowThreadProcessId(h, out pid); if (pid == me) return false;
                 var sb = new System.Text.StringBuilder(64); GetClassName(h, sb, 64); string c = sb.ToString();
                 if (c == "Progman" || c == "WorkerW" || c == "Shell_TrayWnd" || c == "Shell_SecondaryTrayWnd") return false;
                 if (IsIconic(h)) return false;
