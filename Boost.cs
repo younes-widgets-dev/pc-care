@@ -11,6 +11,29 @@ using Microsoft.Win32;
 namespace PCCare
 {
     class StartItem { public string Name, Cmd, Src, Hive, Sub, Approval; public bool Disabled, Locked; }
+    class HkTweak
+    {
+        public string Id, Name, Desc, Path, Value, Data;
+        public HkTweak(string id, string name, string desc, string path, string value, string data) { Id = id; Name = name; Desc = desc; Path = path; Value = value; Data = data; }
+        string Full { get { return "HKEY_LOCAL_MACHINE\\" + Path; } }
+        public bool On { get { object v = Registry.GetValue(Full, Value, null); return v != null && v.ToString() == Data; } }
+        public string ApplyCmd()
+        {
+            object prev = Registry.GetValue(Full, Value, null); Cfg.Set("hk." + Id + ".prev", prev == null ? "<none>" : prev.ToString()); Cfg.Save();
+            return "reg add \"HKLM\\" + Path + "\" /v " + Value + " /t REG_DWORD /d " + Data + " /f";
+        }
+        public string UndoCmd()
+        {
+            string p = Cfg.S("hk." + Id + ".prev", "<none>");
+            return p == "<none>" ? "reg delete \"HKLM\\" + Path + "\" /v " + Value + " /f" : "reg add \"HKLM\\" + Path + "\" /v " + Value + " /t REG_DWORD /d " + p + " /f";
+        }
+        public static List<HkTweak> All = new List<HkTweak> {
+            new HkTweak("throttle", "Stop Windows slowing background apps (power throttling)", "Windows can slow down apps it thinks are in the background, which can make heavy programs feel laggy. This turns that off. Uses more power on battery.", @"SYSTEM\CurrentControlSet\Control\Power\PowerThrottling", "PowerThrottlingOff", "1"),
+            new HkTweak("telemetry", "Reduce Windows data collection (telemetry)", "Lowers the diagnostic data Windows collects and sends, which means fewer background tasks. Windows keeps a minimum on some editions.", @"SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry", "0"),
+            new HkTweak("dopt", "Stop Windows using your internet to share updates (Delivery Optimization)", "Stops background upload/download of Windows updates with other PCs. Can help Wi-Fi speed. Updates still install normally.", @"SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization", "DODownloadMode", "0"),
+            new HkTweak("gamedvr", "Turn off background game recording", "Stops Xbox Game DVR from recording in the background, which can cost GPU and cause stutter.", @"SOFTWARE\Policies\Microsoft\Windows\GameDVR", "AllowGameDVR", "0")
+        };
+    }
     class SvcItem { public string Name, Display; public int Start; public bool Delayed; }
 
     static class BoostCore
@@ -224,6 +247,9 @@ namespace PCCare
                 int s2 = Convert.ToInt32(Registry.GetValue(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\PCCareDummy", "Start", -1));
                 Run("sc.exe", "delete PCCareDummy", 8000);
                 o.AppendLine("RESULT service manual=" + (s1 == 3) + " restoredAuto=" + (s2 == 2));
+                foreach (HkTweak ht in HkTweak.All) { Run("cmd.exe", "/c " + ht.ApplyCmd(), 8000); bool on1 = ht.On; Run("cmd.exe", "/c " + ht.UndoCmd(), 8000); o.AppendLine("RESULT hktweak " + ht.Id + " applied=" + on1 + " undone=" + !ht.On); }
+                Run("cmd.exe", "/c " + ShutdownCmd(true), 8000); object sv = Registry.GetValue(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control", "WaitToKillServiceTimeout", null); Run("cmd.exe", "/c " + ShutdownCmd(false), 8000); object sv2 = Registry.GetValue(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control", "WaitToKillServiceTimeout", null);
+                o.AppendLine("RESULT shutdown-timeout set=" + sv + " restored=" + sv2);
                 Run("ipconfig.exe", "/flushdns", 8000); o.AppendLine("RESULT flushdns ok");
             }
             catch (Exception ex) { o.AppendLine("RESULT selftest EXCEPTION " + ex.Message); }
@@ -244,8 +270,8 @@ namespace PCCare
             su = new ListView(); su.View = View.Details; su.CheckBoxes = true; su.FullRowSelect = true; su.Left = 8; su.Top = y; su.Width = 700; su.Height = 150;
             su.Columns.Add("Name", 190); su.Columns.Add("State", 80); su.Columns.Add("Command", 400); Controls.Add(su); y += 156;
             Button b1 = Btn("Disable ticked", 8, y, delegate { foreach (ListViewItem it in su.CheckedItems) { StartItem s = (StartItem)it.Tag; if (!s.Locked && !s.Disabled) BoostCore.SetStartup(s, true); } LoadSU(); });
-            Button b2 = Btn("Re-enable ticked", 140, y, delegate { foreach (ListViewItem it in su.CheckedItems) { StartItem s = (StartItem)it.Tag; if (s.Disabled) BoostCore.SetStartup(s, false); } LoadSU(); });
-            Label n1 = new Label(); n1.Text = "Gray = protected, cannot be changed."; n1.Left = 280; n1.Top = y + 8; n1.Width = 400; Controls.Add(n1); y += 44;
+            Button b2 = Btn("Re-enable ticked", 180, y, delegate { foreach (ListViewItem it in su.CheckedItems) { StartItem s = (StartItem)it.Tag; if (s.Disabled) BoostCore.SetStartup(s, false); } LoadSU(); });
+            Label n1 = new Label(); n1.Text = "Gray = protected, cannot be changed."; n1.Left = 350; n1.Top = y + 8; n1.Width = 400; Controls.Add(n1); y += 44;
 
             Head("2. ASUS / Armoury Crate background services (set to Manual, not disabled)", y); y += 24;
             Label d2 = new Label(); d2.Text = "Manual means Windows starts the service only when something needs it, so the Armoury Crate app still works when you open it. Needs one admin approval."; d2.Left = 8; d2.Top = y; d2.Width = 700; d2.Height = 34; Controls.Add(d2); y += 36;
@@ -256,9 +282,9 @@ namespace PCCare
             Btn("Refresh", 350, y, delegate { LoadSV(); }); y += 44;
 
             Head("3. Power plan", y); y += 24;
-            plan = new Label(); plan.Left = 8; plan.Top = y + 6; plan.Width = 330; plan.Text = "Active: " + BoostCore.ActivePlan().Replace('|', ' '); Controls.Add(plan);
-            Btn("High performance", 340, y, delegate { BoostCore.HighPlan(true); plan.Text = "Active: " + BoostCore.ActivePlan().Replace('|', ' '); });
-            Btn("Undo", 480, y, delegate { BoostCore.HighPlan(false); plan.Text = "Active: " + BoostCore.ActivePlan().Replace('|', ' '); }); y += 36;
+            plan = new Label(); plan.Left = 8; plan.Top = y + 6; plan.Width = 330; plan.Height = 34; plan.Text = "Active: " + BoostCore.ActivePlan().Split('|').GetValue(BoostCore.ActivePlan().Contains("|") ? 1 : 0); Controls.Add(plan);
+            Btn("High performance", 340, y, delegate { BoostCore.HighPlan(true); plan.Text = "Active: " + BoostCore.ActivePlan().Split('|').GetValue(BoostCore.ActivePlan().Contains("|") ? 1 : 0); });
+            Btn("Undo", 510, y, delegate { BoostCore.HighPlan(false); plan.Text = "Active: " + BoostCore.ActivePlan().Split('|').GetValue(BoostCore.ActivePlan().Contains("|") ? 1 : 0); }); y += 36;
             Label pw = new Label(); pw.Text = "High performance can reduce battery life. Undo returns the plan you had."; pw.Left = 8; pw.Top = y; pw.Width = 700; Controls.Add(pw); y += 34;
 
             Head("4. Heavy programs (AutoCAD, Revit, 3ds Max, Photoshop): use the fast graphics card", y); y += 24;
@@ -271,7 +297,14 @@ namespace PCCare
             Btn("Faster shutdown ON", 8, y, delegate { List<string> c = new List<string>(); c.Add(BoostCore.ShutdownCmd(true)); BoostCore.Elevated(c); });
             Btn("Undo", 180, y, delegate { List<string> c = new List<string>(); c.Add(BoostCore.ShutdownCmd(false)); BoostCore.Elevated(c); }); y += 44;
 
-            Head("6. Network", y); y += 24;
+            Head("6. Lag sources (admin, each with undo)", y); y += 24;
+            foreach (HkTweak t in HkTweak.All)
+            {
+                HkTweak tt = t; CheckBox cb = new CheckBox(); cb.Text = t.Name; cb.Left = 8; cb.Top = y; cb.Width = 700; cb.Checked = t.On; cb.Font = new Font(Font, FontStyle.Bold); Controls.Add(cb); y += 24;
+                Label d = new Label(); d.Text = t.Desc; d.Left = 28; d.Top = y; d.Width = 680; d.Height = 34; d.ForeColor = Color.DimGray; Controls.Add(d); y += 38;
+                cb.Click += delegate { List<string> c = new List<string>(); c.Add(cb.Checked ? tt.ApplyCmd() : tt.UndoCmd()); BoostCore.Elevated(c); };
+            }
+            Head("7. Network", y); y += 24;
             Btn("Flush DNS cache", 8, y, delegate { BoostCore.Run("ipconfig.exe", "/flushdns", 8000); Log.Add("DNS cache flushed"); MessageBox.Show("DNS cache cleared."); });
             Label nw = new Label(); nw.Text = "Wi-Fi speed depends mostly on the router and signal. This only clears stale lookups."; nw.Left = 180; nw.Top = y + 8; nw.Width = 530; Controls.Add(nw); y += 44;
             LoadSU(); LoadSV(); LoadGpu();

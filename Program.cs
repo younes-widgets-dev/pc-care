@@ -811,7 +811,7 @@ namespace PCCare
         static void Shots(string dir)
         {
             Directory.CreateDirectory(dir); Cfg.Load(); Application.EnableVisualStyles();
-            SettingsForm f = new SettingsForm(); f.Show(); Application.DoEvents();
+            SettingsForm f = new SettingsForm(); f.Height = 1500; f.Show(); Application.DoEvents();
             TabControl tc = null; foreach (Control c in f.Controls) if (c is TabControl) tc = (TabControl)c;
             for (int i = 0; i < tc.TabPages.Count; i++) { tc.SelectedIndex = i; Application.DoEvents(); System.Threading.Thread.Sleep(400); Application.DoEvents(); using (Bitmap b = new Bitmap(f.Width, f.Height)) { f.DrawToBitmap(b, new Rectangle(0, 0, f.Width, f.Height)); b.Save(Path.Combine(dir, "tab" + i + "_" + tc.TabPages[i].Text.Replace(' ', '_') + ".png"), System.Drawing.Imaging.ImageFormat.Png); } }
             f.Close();

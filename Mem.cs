@@ -75,14 +75,14 @@ namespace PCCare
             using (Process d = Process.Start(i))
             {
                 System.Threading.Thread.Sleep(1000);
-                List<ProcRow> t = Top(500); ProcRow ping = t.Find(x => x.Name == "ping"); ProcRow sys = t.Find(x => x.Name == "svchost"); ProcRow me = t.Find(x => x.Name == "PCCare");
+                List<ProcRow> t = Top(500); ProcRow ping = t.Find(x => string.Equals(x.Name, "ping", StringComparison.OrdinalIgnoreCase)); ProcRow sys = t.Find(x => string.Equals(x.Name, "svchost", StringComparison.OrdinalIgnoreCase)); ProcRow me = t.Find(x => string.Equals(x.Name, "PCCare", StringComparison.OrdinalIgnoreCase));
                 o.AppendLine("RESULT mem totals " + Totals() + " groups=" + t.Count + " pingFound=" + (ping != null) + " svchostProtected=" + (sys != null && sys.Protected) + " pccareProtected=" + (me != null && me.Protected));
                 if (ping != null)
                 {
                     d.Refresh(); long before = d.WorkingSet64; int n = Trim(ping); System.Threading.Thread.Sleep(300); d.Refresh();
                     o.AppendLine("RESULT trim ping ws_before_KB=" + before / 1024 + " after_KB=" + d.WorkingSet64 / 1024 + " trimmed=" + n);
                 }
-                ProcRow sv = t.Find(x => x.Name == "svchost"); int closedSys = sv == null ? -1 : Close(sv); o.AppendLine("RESULT close-protected-refused=" + (closedSys == 0));
+                ProcRow sv = t.Find(x => string.Equals(x.Name, "svchost", StringComparison.OrdinalIgnoreCase)); int closedSys = sv == null ? -1 : Close(sv); o.AppendLine("RESULT close-protected-refused=" + (closedSys == 0));
                 if (ping != null) { int c = Close(ping); System.Threading.Thread.Sleep(500); d.Refresh(); o.AppendLine("RESULT close ping closed=" + c + " exited=" + d.HasExited); }
             }
             return o.ToString();
