@@ -60,6 +60,11 @@ jobs:
           $sp = Start-Process "$pwd\out\PCCare.exe" -ArgumentList "--shots","$pwd\shots" -PassThru; if (-not $sp.WaitForExit(60000)) { Write-Host "RESULT shots TIMEOUT"; $sp | Stop-Process -Force }
           Get-ChildItem shots -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "RESULT shot $($_.Name) $($_.Length)" }
           exit 0
+      - shell: pwsh
+        run: |
+          $p = Start-Process "$pwd\out\PCCare.exe" -ArgumentList "--armtest" -PassThru
+          if (-not $p.WaitForExit(120000)) { Write-Host "RESULT armtest HUNG"; $p | Stop-Process -Force }
+          Get-Content "$env:APPDATA\PCCare\armtest.txt" | ForEach-Object { Write-Host "RESULT> $_" }
       - uses: actions/upload-artifact@v4
         with:
           name: shots
