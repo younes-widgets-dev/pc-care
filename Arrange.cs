@@ -176,3 +176,16 @@ namespace Common
         }
     }
 }
+
+namespace Common
+{
+    internal static class AppIcon
+    {
+        static System.Drawing.Icon ic;
+        public static System.Drawing.Icon Get()
+        {
+            if (ic == null) { try { ic = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { ic = System.Drawing.SystemIcons.Application; } }
+            return ic;
+        }
+    }
+}

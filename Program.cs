@@ -795,7 +795,7 @@ namespace PCCare
             bool first = !Cfg.B("init", false);
             AutoDiag(); if (!first && IsAutostart()) SetAutostart(true);
             if (first) { SetAutostart(true); Cfg.Set("init", true); Cfg.Save(); }
-            Tray = new NotifyIcon(); Tray.Icon = SystemIcons.Shield; Tray.Text = "PC Care (working quietly)"; Tray.Visible = true;
+            Tray = new NotifyIcon(); Tray.Icon = Common.AppIcon.Get(); Tray.Text = "PC Care (working quietly)"; Tray.Visible = true;
             ContextMenuStrip m = new ContextMenuStrip();
             langItem = new ToolStripMenuItem("Language now: --"); langItem.Enabled = false; m.Items.Add(langItem);
             m.Items.Add("Switch language now", null, delegate { LangKey.Switch(); });
