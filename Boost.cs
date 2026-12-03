@@ -221,10 +221,20 @@ namespace PCCare
             foreach (string n in new string[] { "ArmouryCrateServiceZzTest", "LightingService", "ATKWMIACPIIOZzTest" }) Run("sc.exe", "create " + n + " binPath= \"" + Application.ExecutablePath + " --dummysvc\" start= auto", 15000);
             Run("sc.exe", "start ArmouryCrateServiceZzTest", 15000); System.Threading.Thread.Sleep(2000);
             o.AppendLine("RESULT arm found=" + ArmCtl.Find().Count + " atk-excluded=" + !ArmCtl.Match("ATKWMIACPIIOZzTest") + " fan-excluded=" + !ArmCtl.Match("AsusFanControl"));
+            Func<string, object> st = delegate (string n) { return Registry.GetValue(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\" + n, "Start", -1); };
+            Func<string, bool> run = delegate (string n) { return ArmCtl.Find().Exists(x => x.Name == n && x.Running); };
             List<string> c = ArmCtl.PauseCmds(false); ArmCtl.Exec(c, true); System.Threading.Thread.Sleep(2500);
-            o.AppendLine("RESULT arm after-pause start=" + Registry.GetValue(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\ArmouryCrateServiceZzTest", "Start", -1) + " running=" + ArmCtl.Find().Exists(x => x.Name == "ArmouryCrateServiceZzTest" && x.Running) + " atk-start=" + Registry.GetValue(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\ATKWMIACPIIOZzTest", "Start", -1));
+            o.AppendLine("RESULT arm default-pause start=" + st("ArmouryCrateServiceZzTest") + " running=" + run("ArmouryCrateServiceZzTest") + " atk-start=" + st("ATKWMIACPIIOZzTest"));
             ArmCtl.Exec(ArmCtl.ResumeCmds(), true); System.Threading.Thread.Sleep(2500);
-            o.AppendLine("RESULT arm after-resume start=" + Registry.GetValue(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\ArmouryCrateServiceZzTest", "Start", -1) + " running=" + ArmCtl.Find().Exists(x => x.Name == "ArmouryCrateServiceZzTest" && x.Running) + " paused=" + ArmCtl.Paused);
+            o.AppendLine("RESULT arm default-resume start=" + st("ArmouryCrateServiceZzTest") + " running=" + run("ArmouryCrateServiceZzTest") + " paused=" + ArmCtl.Paused);
+            ArmCtl.PauseCmds(false); Cfg.Set("arm.persist", "0"); ArmCtl.Exec(ArmCtl.KillCmds(), true); Run("sc.exe", "stop ArmouryCrateServiceZzTest", 15000); System.Threading.Thread.Sleep(2000);
+            Run("sc.exe", "start ArmouryCrateServiceZzTest", 15000); Run("sc.exe", "stop ArmouryCrateServiceZzTest", 15000); System.Threading.Thread.Sleep(2000);
+            List<string> ar = ArmCtl.AutoResume(); ArmCtl.Exec(ar, true); System.Threading.Thread.Sleep(2500);
+            o.AppendLine("RESULT arm auto-resume steps=" + ar.Count + " running=" + run("ArmouryCrateServiceZzTest") + " paused=" + ArmCtl.Paused);
+            c = ArmCtl.PauseCmds(true); ArmCtl.Exec(c, true); System.Threading.Thread.Sleep(2500);
+            o.AppendLine("RESULT arm persist-pause start=" + st("ArmouryCrateServiceZzTest") + " running=" + run("ArmouryCrateServiceZzTest") + " autoresume-steps=" + ArmCtl.AutoResume().Count.ToString().Replace("0", "0") + " atk-start=" + st("ATKWMIACPIIOZzTest"));
+            ArmCtl.Exec(ArmCtl.ResumeCmds(), true); System.Threading.Thread.Sleep(2500);
+            o.AppendLine("RESULT arm persist-resume start=" + st("ArmouryCrateServiceZzTest") + " running=" + run("ArmouryCrateServiceZzTest") + " paused=" + ArmCtl.Paused);
             foreach (string n in new string[] { "ArmouryCrateServiceZzTest", "LightingService", "ATKWMIACPIIOZzTest" }) Run("sc.exe", "stop " + n, 15000); System.Threading.Thread.Sleep(1500); foreach (string n in new string[] { "ArmouryCrateServiceZzTest", "LightingService", "ATKWMIACPIIOZzTest" }) Run("sc.exe", "delete " + n, 15000);
             return o.ToString();
         }
@@ -296,8 +306,8 @@ namespace PCCare
 
             Head("2b. Pause Armoury Crate (not uninstall)", y); y += 24;
             Label armSt = new Label(); armSt.Text = ArmCtl.Describe(); armSt.Left = 8; armSt.Top = y; armSt.Width = 700; Controls.Add(armSt); y += 24;
-            Label armW = new Label(); armW.Text = ArmCtl.Warning; armW.Left = 8; armW.Top = y; armW.Width = 700; armW.Height = 50; armW.ForeColor = Color.DarkRed; Controls.Add(armW); y += 54;
-            CheckBox armStrong = new CheckBox(); armStrong.Text = "Stronger: Disabled while paused (Manual by default)"; armStrong.Left = 8; armStrong.Top = y; armStrong.Width = 500; Controls.Add(armStrong); y += 28;
+            Label armW = new Label(); armW.Text = ArmCtl.Warning; armW.Left = 8; armW.Top = y; armW.Width = 700; armW.Height = 96; armW.ForeColor = Color.DarkRed; Controls.Add(armW); y += 100;
+            CheckBox armStrong = new CheckBox(); armStrong.Text = ArmCtl.PersistText; armStrong.Left = 8; armStrong.Top = y; armStrong.Width = 700; armStrong.Height = 36; Controls.Add(armStrong); y += 40;
             Btn("Pause Armoury Crate", 8, y, delegate { if (!ArmCtl.Paused) { ArmCtl.Exec(ArmCtl.PauseCmds(armStrong.Checked), false); armSt.Text = "Pause requested (admin). Press Refresh in a few seconds."; } });
             Btn("Resume Armoury Crate", 180, y, delegate { ArmCtl.Exec(ArmCtl.ResumeCmds(), false); armSt.Text = "Resume requested (admin)."; });
             Btn("Refresh status", 350, y, delegate { armSt.Text = ArmCtl.Describe(); }); y += 44;
