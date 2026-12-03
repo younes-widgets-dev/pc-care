@@ -491,6 +491,8 @@ namespace PCCare
             new Tweak("notransp", "Turn off window transparency", "Removes the see-through effect on Windows 11 surfaces. Lighter on the graphics chip.", @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", RegistryValueKind.DWord, 0),
             new Tweak("noanim", "Faster window minimize/restore", "Turns off the minimize and restore animation, so windows open and close at once.", @"Control Panel\Desktop\WindowMetrics", "MinAnimate", RegistryValueKind.String, "0"),
             new Tweak("notbanim", "No taskbar animations", "Turns off taskbar button animations.", @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarAnimations", RegistryValueKind.DWord, 0),
+            new Tweak("fastapp", "Faster shutdown: close stuck apps sooner", "Windows waits 5 s for a stuck app at shutdown. This lowers it to 2 s. Undo restores your old value.", @"Control Panel\Desktop", "WaitToKillAppTimeout", RegistryValueKind.String, "2000"),
+            new Tweak("hungapp", "Faster shutdown: hung-app timeout", "Lowers how long Windows waits on a hung app before ending it (to 2 s).", @"Control Panel\Desktop", "HungAppTimeout", RegistryValueKind.String, "2000"),
             new Tweak("websearch", "Faster Start search (no web results)", "Turns off Bing web suggestions in Start search, so searching is faster and stays local. Takes effect after sign-out.", @"Software\Policies\Microsoft\Windows\Explorer", "DisableSearchBoxSuggestions", RegistryValueKind.DWord, 1)
         };
     }
@@ -626,7 +628,7 @@ namespace PCCare
         {
             Text = "PC Care - automatic cleaning and speed"; Width = 760; Height = 700; StartPosition = FormStartPosition.CenterScreen;
             TabControl tabs = new TabControl(); tabs.Dock = DockStyle.Fill;
-            tabs.TabPages.Add(JobsTab()); tabs.TabPages.Add(KeyTab()); tabs.TabPages.Add(new BoostTab()); tabs.TabPages.Add(TweaksTab()); tabs.TabPages.Add(ToolsTab()); tabs.TabPages.Add(LogTab());
+            tabs.TabPages.Add(JobsTab()); tabs.TabPages.Add(KeyTab()); tabs.TabPages.Add(new BoostTab()); tabs.TabPages.Add(new MemTab()); tabs.TabPages.Add(new UninstTab()); tabs.TabPages.Add(TweaksTab()); tabs.TabPages.Add(ToolsTab()); tabs.TabPages.Add(LogTab());
             tabs.SelectedIndexChanged += delegate { LoadLog(); };
             Controls.Add(tabs);
             refresh.Interval = 3000; refresh.Tick += delegate { UpdateStatus(); }; refresh.Start();
@@ -806,10 +808,19 @@ namespace PCCare
         {
             try { using (RegistryKey k = Registry.CurrentUser.CreateSubKey(RunKey)) { if (on) k.SetValue("PCCare", "\"" + Application.ExecutablePath + "\""); else k.DeleteValue("PCCare", false); } } catch { }
         }
+        static void Shots(string dir)
+        {
+            Directory.CreateDirectory(dir); Cfg.Load(); Application.EnableVisualStyles();
+            SettingsForm f = new SettingsForm(); f.Show(); Application.DoEvents();
+            TabControl tc = null; foreach (Control c in f.Controls) if (c is TabControl) tc = (TabControl)c;
+            for (int i = 0; i < tc.TabPages.Count; i++) { tc.SelectedIndex = i; Application.DoEvents(); System.Threading.Thread.Sleep(400); Application.DoEvents(); using (Bitmap b = new Bitmap(f.Width, f.Height)) { f.DrawToBitmap(b, new Rectangle(0, 0, f.Width, f.Height)); b.Save(Path.Combine(dir, "tab" + i + "_" + tc.TabPages[i].Text.Replace(' ', '_') + ".png"), System.Drawing.Imaging.ImageFormat.Png); } }
+            f.Close();
+        }
         [STAThread]
         static void Main(string[] args)
         {
-            if (args.Length > 0 && args[0] == "--selftest") { BoostCore.SelfTest(); return; }
+            if (args.Length > 1 && args[0] == "--shots") { Shots(args[1]); return; }
+            if (args.Length > 0 && args[0] == "--selftest") { BoostCore.SelfTest(); try { File.AppendAllText(Path.Combine(Cfg.Dir, "selftest.txt"), Mem.SelfTest() + Uninst.SelfTest()); } catch (Exception ex) { File.AppendAllText(Path.Combine(Cfg.Dir, "selftest.txt"), "RESULT uninst EXCEPTION " + ex.Message + "\n"); } return; }
             Crash.Install();
             Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
             if (args.Length > 0 && args[0] == "--deep") { try { Jobs.Deep(); } catch (Exception ex) { Log.Add("ERROR " + ex); } return; }

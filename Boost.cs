@@ -130,6 +130,18 @@ namespace PCCare
             ProcessStartInfo p = new ProcessStartInfo(bat); p.UseShellExecute = true; p.Verb = "runas"; p.WindowStyle = ProcessWindowStyle.Hidden;
             try { Process.Start(p); Log.Add("Service change requested: " + cmds.Count + " item(s)"); } catch (Exception ex) { Log.Add("Service change cancelled: " + ex.Message); }
         }
+        // ---------- Faster shutdown: service kill timeout (HKLM, admin) ----------
+        const string CtlKey = @"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control";
+        public static string ShutdownCmd(bool on)
+        {
+            if (on)
+            {
+                object prev = Registry.GetValue(CtlKey, "WaitToKillServiceTimeout", null); Cfg.Set("shut.prev", prev == null ? "<none>" : prev.ToString()); Cfg.Set("shut.on", true); Cfg.Save();
+                return "reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Control\" /v WaitToKillServiceTimeout /t REG_SZ /d 2000 /f";
+            }
+            string p = Cfg.S("shut.prev", "<none>"); Cfg.Set("shut.on", false); Cfg.Save();
+            return p == "<none>" ? "reg delete \"HKLM\\SYSTEM\\CurrentControlSet\\Control\" /v WaitToKillServiceTimeout /f" : "reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Control\" /v WaitToKillServiceTimeout /t REG_SZ /d " + p + " /f";
+        }
         // ---------- Power plan ----------
         public static string ActivePlan()
         {
@@ -254,7 +266,12 @@ namespace PCCare
             Btn("Add program (.exe)...", 8, y, delegate { using (OpenFileDialog d = new OpenFileDialog()) { d.Filter = "Programs|*.exe"; if (d.ShowDialog() == DialogResult.OK) { BoostCore.GpuSet(d.FileName, true); LoadGpu(); } } });
             Btn("Remove selected", 180, y, delegate { if (gpuList.SelectedItem != null) { BoostCore.GpuSet((string)gpuList.SelectedItem, false); LoadGpu(); } }); y += 44;
 
-            Head("5. Network", y); y += 24;
+            Head("5. Faster shutdown", y); y += 24;
+            Label sd = new Label(); sd.Text = "Lowers the wait for stuck services to 2 s (needs admin). Stuck-app waits are on the Speed tweaks tab. Undo restores your old value."; sd.Left = 8; sd.Top = y; sd.Width = 700; sd.Height = 34; Controls.Add(sd); y += 36;
+            Btn("Faster shutdown ON", 8, y, delegate { List<string> c = new List<string>(); c.Add(BoostCore.ShutdownCmd(true)); BoostCore.Elevated(c); });
+            Btn("Undo", 180, y, delegate { List<string> c = new List<string>(); c.Add(BoostCore.ShutdownCmd(false)); BoostCore.Elevated(c); }); y += 44;
+
+            Head("6. Network", y); y += 24;
             Btn("Flush DNS cache", 8, y, delegate { BoostCore.Run("ipconfig.exe", "/flushdns", 8000); Log.Add("DNS cache flushed"); MessageBox.Show("DNS cache cleared."); });
             Label nw = new Label(); nw.Text = "Wi-Fi speed depends mostly on the router and signal. This only clears stale lookups."; nw.Left = 180; nw.Top = y + 8; nw.Width = 530; Controls.Add(nw); y += 44;
             LoadSU(); LoadSV(); LoadGpu();
