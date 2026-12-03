@@ -400,8 +400,25 @@ namespace PCCare
                 long last = Cfg.L("job." + j.Id + ".last", 0);
                 if (last == 0 || (now - new DateTime(last)).TotalHours >= JobHours(j)) due.Add(j);
             }
+            // Smart triggers (all idle-only, all reversible: they only run the existing safe jobs earlier than the schedule).
+            try
+            {
+                if (Cfg.B("smart", true))
+                {
+                    long tot, fr; int load = N.MemLoad(out tot, out fr);
+                    Job ram = Jobs.All.Find(x => x.Id == "ram");
+                    if (ram != null && JobOn(ram) && load >= 82 && !due.Contains(ram) && (now - new DateTime(Cfg.L("job.ram.last", 0))).TotalMinutes >= 10 && N.IdleSeconds() >= 30) { due.Add(ram); Log.Add("Smart: memory use " + load + "%, freeing RAM now"); }
+                    long lowFree = long.MaxValue; foreach (DriveInfo di in DriveInfo.GetDrives()) { try { if (di.DriveType == DriveType.Fixed && di.IsReady && di.Name.StartsWith(Path.GetPathRoot(Environment.SystemDirectory).Substring(0, 1), StringComparison.OrdinalIgnoreCase)) lowFree = (long)(100.0 * di.AvailableFreeSpace / di.TotalSize); } catch { } }
+                    if (lowFree < 12 && N.IdleSeconds() >= 60 && (now - new DateTime(Cfg.L("smart.disk.last", 0))).TotalHours >= 6)
+                    {
+                        foreach (string id in new[] { "temp", "browser", "bin" }) { Job dj = Jobs.All.Find(x => x.Id == id); if (dj != null && JobOn(dj) && !due.Contains(dj)) due.Add(dj); }
+                        Cfg.Set("smart.disk.last", now.Ticks.ToString()); Log.Add("Smart: system drive is nearly full (" + lowFree + "% free), cleaning now");
+                    }
+                }
+            }
+            catch (Exception ex) { Log.Add("Smart check error " + ex.Message); }
             if (due.Count == 0) return;
-            if (Cfg.B("idleonly", true) && N.IdleSeconds() < 90) return;
+            if (Cfg.B("idleonly", true) && N.IdleSeconds() < (Cfg.B("smart", true) ? 45 : 90)) return;
             if (N.OnLowBattery()) return;
             RunAsync(due, false);
         }
@@ -631,6 +648,8 @@ namespace PCCare
             lv.SelectedIndex = Engine.Level; lv.SelectedIndexChanged += delegate { Cfg.Set("level", lv.SelectedIndex.ToString()); Cfg.Save(); }; tp.Controls.Add(lv); y += 34;
             CheckBox io = new CheckBox(); io.Text = "Only work while I am away from the PC (no input for 90 s) and the CPU is quiet"; io.Left = 8; io.Top = y; io.Width = 700; io.Checked = Cfg.B("idleonly", true);
             io.CheckedChanged += delegate { Cfg.Set("idleonly", io.Checked); Cfg.Save(); }; tp.Controls.Add(io); y += 28;
+            CheckBox sm = new CheckBox(); sm.Text = "Smart mode: clean early (while idle) when memory is above 82% or the system drive is almost full"; sm.Left = 8; sm.Top = y; sm.Width = 700; sm.Checked = Cfg.B("smart", true);
+            sm.CheckedChanged += delegate { Cfg.Set("smart", sm.Checked); Cfg.Save(); }; tp.Controls.Add(sm); y += 28;
             CheckBox nt = new CheckBox(); nt.Text = "Show a small notification when the health check finds a problem (off = completely silent)"; nt.Left = 8; nt.Top = y; nt.Width = 700; nt.Checked = Cfg.B("notify", false);
             nt.CheckedChanged += delegate { Cfg.Set("notify", nt.Checked); Cfg.Save(); }; tp.Controls.Add(nt); y += 34;
             foreach (Job j in Jobs.All)

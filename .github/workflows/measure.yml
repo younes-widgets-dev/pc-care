@@ -32,12 +32,14 @@ jobs:
             $p | Stop-Process -Force
           }
           Measure-App "$pwd\old\PCCare.exe" "OLD"
-          reg delete "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v PCCare /f 2>$null
+          Remove-Item "$env:APPDATA\PCCare" -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name PCCare -ErrorAction SilentlyContinue
           Measure-App "$pwd\out\PCCare.exe" "NEW"
           Start-Sleep 2
           Write-Host "RunKey:"; (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run").PCCare
           Write-Host "Approved:"; (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run").PCCare -join ","
           Write-Host "StartupDelay:"; (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize" -ErrorAction SilentlyContinue).StartupDelayInMSec
-          Write-Host "Task:"; schtasks /query /tn "PCCare_Logon" 2>&1
+          Write-Host "Task:"; cmd /c "schtasks /query /tn PCCare_Logon 2>&1"
           Get-ChildItem "$env:APPDATA\PCCare" -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "file: $($_.Name)" }
           if (Test-Path "$env:APPDATA\PCCare\startup.log") { Get-Content "$env:APPDATA\PCCare\startup.log" }
+          exit 0
