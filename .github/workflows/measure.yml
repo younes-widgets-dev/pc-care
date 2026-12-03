@@ -53,11 +53,11 @@ jobs:
           Write-Host "---- boost selftest"
           Get-Process PCCare -ErrorAction SilentlyContinue | Stop-Process -Force
           $sw = [Diagnostics.Stopwatch]::StartNew()
-          Start-Process "$pwd\out\PCCare.exe" -ArgumentList "--selftest" -Wait
+          $sp = Start-Process "$pwd\out\PCCare.exe" -ArgumentList "--selftest" -PassThru; if (-not $sp.WaitForExit(150000)) { Write-Host "RESULT selftest TIMEOUT"; $sp | Stop-Process -Force; Get-Process ping -ErrorAction SilentlyContinue | Stop-Process -Force }
           Write-Host "RESULT selftest seconds=$([math]::Round($sw.Elapsed.TotalSeconds,1))"
           Get-Content "$env:APPDATA\PCCare\selftest.txt"
           Write-Host "---- screenshots"
-          Start-Process "$pwd\out\PCCare.exe" -ArgumentList "--shots","$pwd\shots" -Wait
+          $sp = Start-Process "$pwd\out\PCCare.exe" -ArgumentList "--shots","$pwd\shots" -PassThru; if (-not $sp.WaitForExit(60000)) { Write-Host "RESULT shots TIMEOUT"; $sp | Stop-Process -Force }
           Get-ChildItem shots -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "RESULT shot $($_.Name) $($_.Length)" }
           exit 0
       - uses: actions/upload-artifact@v4

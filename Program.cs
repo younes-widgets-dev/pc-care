@@ -820,7 +820,7 @@ namespace PCCare
         static void Main(string[] args)
         {
             if (args.Length > 1 && args[0] == "--shots") { Shots(args[1]); return; }
-            if (args.Length > 0 && args[0] == "--selftest") { BoostCore.SelfTest(); try { File.AppendAllText(Path.Combine(Cfg.Dir, "selftest.txt"), Mem.SelfTest() + Uninst.SelfTest()); } catch (Exception ex) { File.AppendAllText(Path.Combine(Cfg.Dir, "selftest.txt"), "RESULT uninst EXCEPTION " + ex.Message + "\n"); } return; }
+            if (args.Length > 0 && args[0] == "--selftest") { BoostCore.SelfTest(); try { File.AppendAllText(Path.Combine(Cfg.Dir, "selftest.txt"), "RESULT stage mem\n"); File.AppendAllText(Path.Combine(Cfg.Dir, "selftest.txt"), Mem.SelfTest()); File.AppendAllText(Path.Combine(Cfg.Dir, "selftest.txt"), "RESULT stage uninst\n"); File.AppendAllText(Path.Combine(Cfg.Dir, "selftest.txt"), Uninst.SelfTest()); } catch (Exception ex) { File.AppendAllText(Path.Combine(Cfg.Dir, "selftest.txt"), "RESULT uninst EXCEPTION " + ex.Message + "\n"); } return; }
             Crash.Install();
             Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false);
             if (args.Length > 0 && args[0] == "--deep") { try { Jobs.Deep(); } catch (Exception ex) { Log.Add("ERROR " + ex); } return; }
