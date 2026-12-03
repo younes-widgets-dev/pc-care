@@ -189,3 +189,39 @@ namespace Common
         }
     }
 }
+
+namespace Common
+{
+    // Detects when a maximized / full-screen window of another app hides the desktop, so desktop windows can skip drawing.
+    internal static class Cover
+    {
+        [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr h);
+        [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+        [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);
+        [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+        [StructLayout(LayoutKind.Sequential)] struct RECT { public int L, T, R, B; }
+        static int last; static bool cached; static readonly uint me = (uint)Process.GetCurrentProcess().Id;
+        public static bool Covered()
+        {
+            int now = Environment.TickCount;
+            if (now - last < 400 && last != 0) return cached;
+            last = now; cached = false;
+            try
+            {
+                IntPtr h = GetForegroundWindow(); if (h == IntPtr.Zero) return false;
+                uint pid; GetWindowThreadProcessId(h, out pid); XX
+                var sb = new System.Text.StringBuilder(64); GetClassName(h, sb, 64); string c = sb.ToString();
+                if (c == "Progman" || c == "WorkerW" || c == "Shell_TrayWnd" || c == "Shell_SecondaryTrayWnd") return false;
+                if (IsIconic(h)) return false;
+                RECT r; if (!GetWindowRect(h, out r)) return false;
+                Rectangle b = Screen.FromHandle(h).Bounds;
+                bool full = r.L <= b.Left + 2 && r.T <= b.Top + 2 && r.R >= b.Right - 2 && r.B >= b.Bottom - 2;
+                cached = full;
+            }
+            catch { cached = false; }
+            return cached;
+        }
+    }
+}
