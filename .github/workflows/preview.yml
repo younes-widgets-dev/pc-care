@@ -13,7 +13,12 @@ jobs:
       - name: Unpack source
         shell: pwsh
         run: |
-          if (Test-Path pc-src.zip) { Expand-Archive pc-src.zip -DestinationPath . -Force; Write-Host "unpacked pc-src.zip" } else { Write-Host "no pc-src.zip, building what is in the repo" }
+          if (Test-Path pc-src.b64) {
+            $b = [Convert]::FromBase64String((Get-Content pc-src.b64 -Raw))
+            [IO.File]::WriteAllBytes("$pwd\pc-src.zip", $b)
+            Write-Host "decoded pc-src.b64"
+          }
+          if (Test-Path pc-src.zip) { Expand-Archive pc-src.zip -DestinationPath . -Force; Write-Host "unpacked" } else { Write-Host "no source archive" }
       - name: Build
         shell: pwsh
         run: |
@@ -30,7 +35,7 @@ jobs:
             if (-not $p2.WaitForExit(180000)) { Write-Host "sample TIMEOUT"; $p2 | Stop-Process -Force }
           }
           Get-ChildItem shots -Recurse -File | ForEach-Object { Write-Host ("shot " + $_.Name + " " + $_.Length) }
-          Get-Content "$env:APPDATA\PCCare\log.txt" -ErrorAction SilentlyContinue | Select-Object -Last 40
+          Get-Content "$env:APPDATA\PCCare\log.txt" -ErrorAction SilentlyContinue | Select-Object -Last 30
       - name: Publish preview branch
         if: always()
         shell: pwsh
