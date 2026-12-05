@@ -182,6 +182,7 @@ jobs:
             $after = [W]::Snap()
             $new = @(NewWins $before $after)
             $c = Classify $new $appPid
+            if ($c[0] -gt 0) { foreach ($n in $new) { $p = $n -split '\|'; if ($p[1] -eq [string]$appPid) { $ms = 0; $rc = [W]::Ping([IntPtr][int64]$p[0], [ref]$ms); L ("  APP MENU hwnd=" + $p[0] + " rect=" + $p[4] + " WM_NULL=" + $rc + " in " + $ms + "ms") } } }
             $diff = DiffPx $pre $post ([math]::Max(0,$x-80)) ([math]::Max(0,$y-420)) 360 480
             $verdict = "nothing appeared"
             if ($c[0] -gt 0) { $verdict = "MENUSTUDIO opened its own window(s)" } elseif ($c[1] -gt 0) { $verdict = "normal Windows menu appeared (explorer-owned)" }
@@ -194,6 +195,18 @@ jobs:
           $pm = "NONE"; if ($pmInfo -match 'firstProgmanPoint=([0-9]+,[0-9]+)') { $pm = $Matches[1] }
           [void](MenuTest "0a-baseline-no-app" 620 690 0)
           if ($pm -ne "NONE") { $pa = $pm -split ','; [void](MenuTest "0b-baseline-progman" ([int]$pa[0]) ([int]$pa[1]) 0) }
+          L "=== SELFTEST: target.exe --selftest ==="
+          $stp = Start-Process "$pwd\target.exe" -ArgumentList "--selftest" -PassThru
+          L ("selftest pid=" + $stp.Id)
+          Start-Sleep -Seconds 8
+          $stp.Refresh()
+          L ("selftest after 8s: exited=" + $stp.HasExited + $(if (-not $stp.HasExited) { " threads=" + $stp.Threads.Count + " cpu_s=" + [math]::Round($stp.TotalProcessorTime.TotalSeconds,3) + " ws_MB=" + [int]($stp.WorkingSet64/1MB) } else { " code=" + $stp.ExitCode }))
+          [void](SnapTo "$pwd\shots\selftest-8s.png")
+          $logs = @("$pwd\MenuStudio-log.txt", (Join-Path $env:APPDATA 'MenuStudio\MenuStudio-log.txt'), (Join-Path $env:LOCALAPPDATA 'MenuStudio\MenuStudio-log.txt'))
+          $loglines = @()
+          foreach ($lg in $logs) { if (Test-Path $lg) { L ("=== LOG " + $lg + " (" + (Get-Item $lg).Length + "B) ==="); $c2 = 0; foreach ($ln in (Get-Content $lg -ErrorAction SilentlyContinue)) { $c2++; $loglines += $ln; if ($c2 -le 200) { L ("  LOG| " + $ln) } } } else { L ("LOG MISSING: " + $lg) } }
+          foreach ($pat in @('session=', 'interactive=', 'selftest RESULT', 'hookCalls', 'hmod', 'install')) { $hits = @($loglines | Where-Object { $_ -match $pat }); if ($hits.Count -gt 0) { L ("LOGKEY " + $pat + " => " + ($hits -join ' || ')) } else { L ("LOGKEY " + $pat + " => NONE") } }
+          if (-not $stp.HasExited) { try { Stop-Process -Id $stp.Id -Force } catch { }; Start-Sleep -Seconds 2; L "selftest instance killed" }
           $t0 = Get-Date
           $app = Start-Process "$pwd\target.exe" -PassThru
           L ("launched pid=" + $app.Id)
