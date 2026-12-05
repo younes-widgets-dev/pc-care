@@ -681,3 +681,84 @@ Ping statistics for 1.1.1.1:
 22:31:15 config file C:\Users\runneradmin\AppData\Roaming\MagedDesk\MagedDesk\config.json 249
 22:31:15 file C:\Users\runneradmin\AppData\Roaming\MagedDesk\MagedDesk\config.json 249
 22:31:15 RESULT SUMMARY alive=False dot_found=True cpu_open=0.03 cpu_closed=0
+22:34:43 exe=D:\a\pc-care\pc-care\MagedDesk.exe size=4999680 md5=2425118806177FF7894F0ACCF90F581D
+22:34:44 === STEP 1 EMPTY CONFIG LAUNCH ===
+22:34:44 wrote config bytes=53 content={"version":9,"settings":{"mode":"dark"},"items":[]}
+
+22:35:04 config after launch bytes=53
+22:35:08 === STEP 1b RECOVER WITH A DEFAULT CONFIG ===
+22:35:37 === STEP 1 launch ===
+22:35:37 STAGE after-launch alive=True threads=11 handles=189 cpu_s=0.03 ws_mb=12.1 priv_mb=45.6 WM_NULL_dot=/0ms WM_NULL_panel=/0ms dotVisible= panelVisible=
+22:35:37 shot 01-desktop-after-launch.png 1024x768
+22:35:37 config exists=False path=C:\Users\runneradmin\AppData\Roaming\MagedDesk\MagedDesk\config.json
+22:35:37 dot centre=(,) screen=1024x768
+22:35:37 dotrect= crop dot-idle-circle.png 140x80x6
+22:35:37 === STEP 2 click the dot, panel open ===
+22:35:40 panel painted after dot click ms=-1
+22:35:40 STAGE after-dot-click alive=True threads=8 handles=189 cpu_s=0.03 ws_mb=12 priv_mb=45.5 WM_NULL_dot=/0ms WM_NULL_panel=/0ms dotVisible= panelVisible=
+22:35:40 === STEP 2a CPU on the first frame after opening ===
+22:35:44 === STEP 2b PING and NETWORK against live measurements ===
+22:35:55 counter net rx_kbps=3 tx_kbps=1.6 (all adapters, 4 s window)
+22:35:57 counter net bytes_total_per_sec=181
+22:35:57 === STEP 2b2 NETWORK UNDER LOAD ===
+22:36:00 counter net during load rx_kbps=19714.5 tx_kbps=79.2
+22:36:19 ping 1.1.1.1 raw:
+
+Pinging 1.1.1.1 with 32 bytes of data:
+Request timed out.
+Request timed out.
+Request timed out.
+Request timed out.
+
+Ping statistics for 1.1.1.1:
+    Packets: Sent = 4, Received = 0, Lost = 4 (100% loss),
+
+22:36:20 tcp 1.1.1.1:443 reachable=True
+22:36:20 tcp443 handshake_ms=5 connected=True
+22:36:21 counter cpu_pct=23.5
+22:36:21 counter ram_pct=17
+22:36:21 counter drive C free_gb=29.9
+22:36:21 counter drive D free_gb=147
+22:36:21 counter drive Temp free_gb=29.9
+22:36:21 === STEP 2c scroll cue: top vs bottom ===
+22:36:23 === STEP 3 FOCUS TEST: notepad in front, open panel, click a widget ===
+22:36:29 notepad hwnd=262172 foreground before dot click= isNotepad=False
+22:36:31 dot click attempt 1 panelVisible=
+22:36:34 dot click attempt 2 panelVisible=
+22:36:37 dot click attempt 3 panelVisible=
+22:36:40 dot click attempt 4 panelVisible=
+22:36:41 FAIL focus test: panel not visible after dot click
+22:36:42 shot 06-focus-test.png 1024x768
+22:36:42 === STEP 3b SEARCH BOX takes focus and filters ===
+22:36:42 FAIL search test: no panel rect
+22:36:42 === STEP 3c ROW SWEEP: click every visible row, log what happens ===
+22:36:44 FAIL row sweep: no panel rect
+22:36:44 === STEP 4 HOVER the dot ===
+22:36:45 dotrect= crop dot-hover-before.png 140x80x6
+22:36:46 dotrect= crop dot-hover-on.png 140x80x6
+22:36:47 dotrect= crop dot-hover-after.png 140x80x6
+22:36:47 === STEP 5 IDLE with the panel open, 60 s ===
+22:37:49 idle-open cpu_pct=0.03 ws_mb=12.1 threads=8
+22:37:49 STAGE after-60s-open alive=True threads=8 handles=189 cpu_s=0.12 ws_mb=12.1 priv_mb=45.6 WM_NULL_dot=/0ms WM_NULL_panel=/0ms dotVisible= panelVisible=
+22:38:50 idle-closed cpu_pct=0 ws_mb=12.1 threads=8
+22:38:50 STAGE after-60s-closed alive=True threads=8 handles=189 cpu_s=0.12 ws_mb=12.1 priv_mb=45.6 WM_NULL_dot=/0ms WM_NULL_panel=/0ms dotVisible= panelVisible=
+22:38:50 === STEP 6 DOT SHAPES ===
+22:38:51 seeded dotShape=circle onDisk=circle size=172
+22:39:11 shape circle placed=False alive=True after 21s
+22:39:11 dotrect= crop dot-shape-circle.png 140x80x6
+22:39:12 seeded dotShape=rounded onDisk=rounded size=250
+22:39:33 shape rounded placed=False alive=True after 21s
+22:39:33 dotrect= crop dot-shape-rounded.png 140x80x6
+22:39:34 seeded dotShape=pill onDisk=pill size=247
+22:39:54 shape pill placed=False alive=True after 21s
+22:39:54 dotrect= crop dot-shape-pill.png 140x80x6
+22:39:55 seeded dotShape=ring onDisk=ring size=247
+22:40:15 shape ring placed=False alive=True after 21s
+22:40:15 dotrect= crop dot-shape-ring.png 140x80x6
+22:40:16 seeded dotShape=square onDisk=square size=249
+22:40:36 shape square placed=False alive=True after 21s
+22:40:36 dotrect= crop dot-shape-square.png 140x80x6
+22:40:36 === STEP 7 config on disk ===
+22:40:36 config file C:\Users\runneradmin\AppData\Roaming\MagedDesk\MagedDesk\config.json 249
+22:40:36 file C:\Users\runneradmin\AppData\Roaming\MagedDesk\MagedDesk\config.json 249
+22:40:36 RESULT SUMMARY alive=False dot_found=True cpu_open=0.03 cpu_closed=0
