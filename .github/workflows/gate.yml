@@ -1,0 +1,104 @@
+name: gate
+on:
+  push:
+    branches: [wip]
+    paths: ['gate/go.txt']
+permissions:
+  contents: write
+jobs:
+  gate:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble exe
+        shell: pwsh
+        run: |
+          $parts = Get-ChildItem gate -Filter 'part*' | Sort-Object Name
+          $b64 = ($parts | ForEach-Object { (Get-Content $_.FullName -Raw).Trim() }) -join ''
+          [IO.File]::WriteAllBytes("$pwd\target.exe", [Convert]::FromBase64String($b64))
+          $h = (Get-FileHash target.exe -Algorithm MD5).Hash
+          $exp = (Get-Content gate\go.txt -Raw).Trim()
+          Write-Host ("parts=" + $parts.Count + " size=" + (Get-Item target.exe).Length + " md5=" + $h + " go.txt says: " + $exp)
+      - name: Strict gate
+        shell: pwsh
+        run: |
+          $log = Join-Path $pwd "gate.txt"
+          function L($m) { $line = (Get-Date -Format "HH:mm:ss") + " " + $m; Write-Host $line; Add-Content -Path $log -Value $line }
+          Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @"
+          using System; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Text;
+          public class W {
+            public delegate bool EP(IntPtr h, IntPtr l);
+            [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
+            [StructLayout(LayoutKind.Sequential)] public struct INPUT { public uint type; public int padA; public int dx, dy; public uint data, flags, time; public IntPtr extra; }
+            [DllImport("user32.dll")] static extern bool EnumWindows(EP f, IntPtr l);
+            [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+            [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+            [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
+            [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
+            [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+            [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(int x, int y);
+            [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint f);
+            [DllImport("user32.dll", SetLastError=true)] static extern uint SendInput(uint n, INPUT[] i, int size);
+            [DllImport("user32.dll", SetLastError=true)] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, IntPtr l, uint f, uint t, out IntPtr r);
+            [DllImport("user32.dll")] static extern int GetSystemMetrics(int i);
+            public static List<IntPtr> Wins(uint pid, bool vis) { var o = new List<IntPtr>(); EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid && (!vis || IsWindowVisible(h))) o.Add(h); return true; }, IntPtr.Zero); return o; }
+            public static string Info(IntPtr h) { var t = new StringBuilder(256); var c = new StringBuilder(256); GetWindowText(h, t, 256); GetClassName(h, c, 256); RECT r; GetWindowRect(h, out r); return "class='" + c + "' title='" + t + "' visible=" + IsWindowVisible(h) + " rect=" + r.L + "," + r.T + "," + r.R + "," + r.B + " exstyle=0x" + GetWindowLong(h, -20).ToString("X"); }
+            public static long Ping(IntPtr h, out int ms) { IntPtr r; var sw = System.Diagnostics.Stopwatch.StartNew(); IntPtr ok = SendMessageTimeout(h, 0, IntPtr.Zero, IntPtr.Zero, 2, 2000, out r); ms = (int)sw.ElapsedMilliseconds; return ok.ToInt64(); }
+            public static string RealClick(IntPtr h) {
+              RECT r; GetWindowRect(h, out r); int x = (r.L + r.R) / 2, y = (r.T + r.B) / 2;
+              bool sc = SetCursorPos(x, y); System.Threading.Thread.Sleep(150);
+              IntPtr hit = WindowFromPoint(x, y); IntPtr top = hit == IntPtr.Zero ? IntPtr.Zero : GetAncestor(hit, 2);
+              var a = new INPUT[2]; a[0].type = 0; a[0].flags = 0x0002; a[1].type = 0; a[1].flags = 0x0004;
+              uint n = SendInput(2, a, Marshal.SizeOf(typeof(INPUT))); int err = Marshal.GetLastWin32Error();
+              return "cursor=(" + x + "," + y + ") SetCursorPos=" + sc + " WindowFromPoint=" + hit + " topAncestor=" + top + " target=" + h + " SendInput_returned=" + n + " (of 2) lasterr=" + err;
+            }
+            public static string Screen() { return GetSystemMetrics(0) + "x" + GetSystemMetrics(1); }
+          }
+          "@
+          $fail = 0
+          L ("exe md5 " + (Get-FileHash target.exe -Algorithm MD5).Hash + " size " + (Get-Item target.exe).Length)
+          L ("screen " + [W]::Screen() + " session=" + $env:SESSIONNAME + " user=" + $env:USERNAME)
+          $app = Start-Process "$pwd\target.exe" -PassThru
+          L ("launched pid=" + $app.Id)
+          Start-Sleep -Seconds 10
+          function Snap($name) { try { Add-Type -AssemblyName System.Drawing, System.Windows.Forms; $b = New-Object Drawing.Bitmap ([Windows.Forms.SystemInformation]::VirtualScreen.Width), ([Windows.Forms.SystemInformation]::VirtualScreen.Height); $g = [Drawing.Graphics]::FromImage($b); $g.CopyFromScreen(0,0,0,0,$b.Size); New-Item shots -ItemType Directory -Force | Out-Null; $b.Save("$pwd\shots\$name.png"); L ("screenshot " + $name) } catch { L ("screenshot failed: " + $_.Exception.Message) } }
+          function Stage($stage) {
+            $app.Refresh()
+            if ($app.HasExited) { L ("FAIL process exited at " + $stage + " exit=" + $app.ExitCode); $script:fail = 1; return }
+            $all = [W]::Wins([uint32]$app.Id, $false)
+            L ("stage " + $stage + ": top-level windows=" + $all.Count + " threads=" + $app.Threads.Count + " cpu_s=" + [math]::Round($app.TotalProcessorTime.TotalSeconds,2) + " ws_MB=" + [int]($app.WorkingSet64/1MB) + " responding=" + $app.Responding)
+            foreach ($w in $all) { $ms = 0; $rc = [W]::Ping($w, [ref]$ms); $st = if ($rc -ne 0) { "OK" } else { "HUNG" }; L ("  hwnd=" + $w + " " + [W]::Info($w) + " WM_NULL=" + $rc + " in " + $ms + "ms -> " + $st); if ($rc -eq 0) { $script:fail = 1 } }
+            if ($all.Count -eq 0) { L "  NOTE: no top-level windows to test"; $script:fail = 1 }
+          }
+          Stage "after-launch(10s)"
+          Snap "01-launch"
+          $vis = [W]::Wins([uint32]$app.Id, $true)
+          L ("visible windows to click: " + $vis.Count)
+          foreach ($w in $vis) { L ("  REAL click: " + [W]::RealClick($w)); Start-Sleep -Milliseconds 500 }
+          Start-Sleep -Seconds 3
+          Stage "after-real-click"
+          Snap "02-after-click"
+          foreach ($w in $vis) { L ("  2nd REAL click: " + [W]::RealClick($w)); Start-Sleep -Milliseconds 500 }
+          Start-Sleep -Seconds 2
+          Stage "after-2nd-click"
+          Start-Sleep -Seconds 60
+          Stage "after-60s-idle"
+          Start-Sleep -Seconds 240
+          Stage "after-5min-idle(300s total)"
+          Snap "03-5min"
+          try { Stop-Process -Id $app.Id -Force } catch { }
+          L ("RESULT " + $(if ($fail -eq 0) { "PASS" } else { "FAIL" }))
+          if ($fail -ne 0) { exit 1 }
+      - name: Publish
+        if: always()
+        shell: pwsh
+        run: |
+          $dir = "$env:RUNNER_TEMP\gateout"; New-Item $dir -ItemType Directory -Force | Out-Null; Set-Location $dir
+          git init -q; git checkout -q -b gateresult
+          git config user.email "gate@users.noreply.github.com"; git config user.name "gate"
+          Copy-Item "$env:GITHUB_WORKSPACE\gate.txt" . -ErrorAction SilentlyContinue
+          Copy-Item "$env:GITHUB_WORKSPACE\shots" . -Recurse -ErrorAction SilentlyContinue
+          git add -A; git commit -q -m "gate $env:GITHUB_SHA" --allow-empty
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" gateresult
