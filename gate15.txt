@@ -1,0 +1,62 @@
+23:33:57 exe=D:\a\pc-care\pc-care\MagedDesk.exe size=5078016 md5=8267FF869D24EDAB9765E4150A33A9F7
+23:33:57 === 1 CONSOLE AND PE SUBSYSTEM ===
+23:33:57 PE subsystem=2 (2 = windows gui, 3 = console)
+23:34:00 windows after launch:
+hwnd=131240 class='MDDot' title='MDDot' visible=True rect=769,732,793,756
+hwnd=196926 class='MDNotice' title='MDNotice' visible=False rect=0,0,10,10
+hwnd=131582 class='MDPanel' title='MDPanel' visible=False rect=0,0,10,10
+hwnd=524658 class='GDI+ Hook Window Class' title='GDI+ Window (MagedDesk.exe)' visible=False rect=0,0,1,1
+hwnd=262166 class='IME' title='Default IME' visible=False rect=0,0,0,0
+hwnd=197006 class='IME' title='Default IME' visible=False rect=0,0,0,0
+
+23:34:00 console window=False pseudo=False
+23:34:00 dot alive=True visible=True
+23:34:00 === 2 CARD SIZE and FOOTER ===
+23:34:02 card rect=461,133,376,603
+23:34:03 card card-size.png 376x603
+23:34:04 card bottom card-bottom.png 376x603
+23:34:04 === 3 CLIPBOARD ROW SCROLL: three captures ===
+23:34:06 before click 461,133,376,603 card-scroll-before.png 376x603
+23:34:07 t0 461,133,376,603 card-t0.png 376x603
+23:34:07 t300 461,133,376,603 card-t300.png 376x603
+23:34:10 t3000 461,133,376,603 card-t3000.png 376x603
+23:34:10 clicklog:
+open px=461 py=133 scale=1.000 canvas=376x603 panel=320x547 scroll=0 band=144..509 rows=clock@144+78,rings@256+96,status@352+68,disks@454+51
+down lp=31916220 design=188.0,487.0 hit=7
+up lp=31916220 design=188.0,487.0 hit=7
+23:34:10 === 4 DOT CENTRE vs TASKBAR ===
+23:34:10 taskbar=0,720,1024,768 centreY=744 dot=769,732,793,756 dotCentreY=744 deltaY=0
+23:34:10 === 5 CLIPBOARD WRITE: A then B, click the entry holding A ===
+23:34:13 clipboard before=B-OTHER-TEXT-111
+23:34:21 clip filtered 461,436,376,300 card-clip-f.png 376x300
+23:34:23 clip after 461,270,376,466 card-clip-a.png 376x466
+23:34:23 clip clicklog:
+open px=461 py=133 scale=1.000 canvas=376x603 panel=320x547 scroll=0 band=144..509 rows=clock@144+78,rings@256+96,status@352+68,disks@454+51
+down lp=31916220 design=188.0,487.0 hit=7
+up lp=31916220 design=188.0,487.0 hit=7
+open px=461 py=133 scale=1.000 canvas=376x603 panel=320x547 scroll=0 band=144..509 rows=clock@144+78,rings@256+96,status@352+68,disks@454+51
+down lp=6422718 design=190.0,98.0 hit=1
+up lp=6422718 design=190.0,98.0 hit=1
+down lp=10944712 design=200.0,167.0 hit=2
+up lp=10944712 design=200.0,167.0 hit=2
+23:34:23 clipboard list card-clip-list.png 376x466
+23:34:24 after clicking the SECOND entry clipboard=B-OTHER-TEXT-111
+23:34:24 clicklog:
+down lp=10944712 design=200.0,167.0 hit=2
+up lp=10944712 design=200.0,167.0 hit=2
+down lp=19267772 design=188.0,294.0 hit=-1
+up lp=19267772 design=188.0,294.0 hit=-1
+2026-12-05 23:34:23 miss lp=19267772 design=188.0,294.0 client=376x466 canvas=376x466 scale=1.000 hits=7 scroll=0.0 band=144..372
+23:34:26 after clicking the FIRST entry clipboard=B-OTHER-TEXT-111
+23:34:26 === 6 FIRST FRAME and PC CARE row ===
+23:34:30 first frame card-first-frame.png 376x603
+23:34:35 rows view card-rows.png 376x603
+23:34:37 PC Care row: panelNow=False notice=True
+23:34:37 clicklog:
+2026-12-05 23:34:23 miss lp=19267772 design=188.0,294.0 client=376x466 canvas=376x466 scale=1.000 hits=7 scroll=0.0 band=144..372
+down lp=16384188 design=188.0,250.0 hit=3
+up lp=16384188 design=188.0,250.0 hit=3
+open px=461 py=133 scale=1.000 canvas=376x603 panel=320x547 scroll=0 band=144..509 rows=clock@144+78,rings@256+96,status@352+68,disks@454+51
+down lp=19071164 design=188.0,291.0 hit=3
+up lp=19071164 design=188.0,291.0 hit=3
+23:34:37 === DONE ===
