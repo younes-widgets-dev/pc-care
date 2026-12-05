@@ -28,7 +28,7 @@ jobs:
           Set-Location src\dotpanel
           Get-Content go.mod
           $env:CGO_ENABLED = "0"
-          go build -trimpath -ldflags "-H=windowsgui" -o "$pwd\..\..\MagedDesk.exe" .
+          go build -trimpath -buildvcs=false -ldflags "-H=windowsgui" -o "$pwd\..\..\MagedDesk.exe" .
           if ($LASTEXITCODE -ne 0) { Write-Host "GO BUILD FAILED exit=$LASTEXITCODE"; exit 1 }
           $f = Get-Item "$pwd\..\..\MagedDesk.exe"
           Write-Host ("BUILT size=" + $f.Length + " md5=" + (Get-FileHash $f.FullName -Algorithm MD5).Hash)
@@ -63,6 +63,7 @@ jobs:
             public static string Txt(IntPtr h){ var t=new StringBuilder(256); GetWindowText(h,t,256); return t.ToString(); }
             public static string Rect(IntPtr h){ RECT r; if(!GetWindowRect(h,out r)) return "norect"; return r.L+","+r.T+","+r.R+","+r.B; }
             public static int Ping(IntPtr h, out int ms){ IntPtr r; var sw=System.Diagnostics.Stopwatch.StartNew(); IntPtr ok=SendMessageTimeout(h,0,IntPtr.Zero,IntPtr.Zero,2,3000,out r); ms=(int)sw.ElapsedMilliseconds; return ok.ToInt32(); }
+            public static void Wheel(int notches){ mouse_event(0x0800, 0, 0, (uint)(notches*120), IntPtr.Zero); }
             public static void Click(int x,int y){ SetCursorPos(x,y); System.Threading.Thread.Sleep(150); mouse_event(0x0002,0,0,0,IntPtr.Zero); System.Threading.Thread.Sleep(80); mouse_event(0x0004,0,0,0,IntPtr.Zero); }
             public static string All(uint pid){ var sb=new StringBuilder(); EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p); if(p==pid) sb.Append("hwnd="+h+" class='"+Cls(h)+"' title='"+Txt(h)+"' visible="+IsWindowVisible(h)+" rect="+Rect(h)+"\n"); return true; }, IntPtr.Zero); return sb.ToString(); }
             public static IntPtr Find(uint pid, string cls){ IntPtr res=IntPtr.Zero; EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p); if(p==pid && Cls(h)==cls){ res=h; return false; } return true; }, IntPtr.Zero); return res; }
@@ -137,6 +138,33 @@ jobs:
             L ("shot " + (Crop "02-panel-open.png" "02-panel-crop.png" ([int]$pr[0]) ([int]$pr[1]) ([int]$pr[2]-[int]$pr[0]) ([int]$pr[3]-[int]$pr[1])))
           } else { L "FAIL step2: MDPanel window not found after clicking the dot" }
 
+          L ("=== STEP 2b foreground after opening ===")
+          L ("foreground hwnd=" + [G]::GetForegroundWindow() + " panel=" + $panel + " panelStoleFocus=" + ([G]::GetForegroundWindow() -eq $panel))
+          try { $c = (Get-Counter '\Processor(_Total)\% Processor Time' -SampleInterval 1 -MaxSamples 1).CounterSamples[0].CookedValue; L ("counter cpu_pct=" + [math]::Round($c,1)) } catch { L ("counter cpu FAILED: " + $_.Exception.Message) }
+          try { $os = Get-CimInstance Win32_OperatingSystem; L ("counter ram_pct=" + [math]::Round((1 - $os.FreePhysicalMemory / $os.TotalVisibleMemorySize) * 100, 0)) } catch { L "counter ram FAILED" }
+          try { Get-PSDrive -PSProvider FileSystem | ForEach-Object { if ($_.Used -ne $null) { L ("counter drive " + $_.Name + " free_gb=" + [math]::Round($_.Free/1GB,1)) } } } catch { L "counter drives FAILED" }
+          try { $b = Get-CimInstance Win32_Battery; L ("counter battery=" + ($(if ($b) { "present" } else { "none" }))) } catch { L "counter battery FAILED" }
+          L ("shot " + (Snap "03-panel-counters"))
+          L ("=== STEP 2c Esc closes it ===")
+          [Windows.Forms.SendKeys]::SendWait("{ESC}")
+          Start-Sleep -Seconds 1
+          L ("panel visible after Esc=" + [G]::IsWindowVisible($panel))
+          L ("=== STEP 2d reopen, then click outside ===")
+          [G]::Click($dx, $dy); Start-Sleep -Seconds 2
+          L ("panel visible after dot click=" + [G]::IsWindowVisible($panel))
+          [G]::Click(120, 420); Start-Sleep -Seconds 1
+          L ("panel visible after click outside=" + [G]::IsWindowVisible($panel))
+          L ("=== STEP 2e reopen and scroll the panel ===")
+          [G]::Click($dx, $dy); Start-Sleep -Seconds 2
+          L ("panel visible before scroll=" + [G]::IsWindowVisible($panel))
+          $pr2 = [G]::Rect($panel) -split ','
+          [void][G]::SetCursorPos((([int]$pr2[0] + [int]$pr2[2]) / 2), (([int]$pr2[1] + [int]$pr2[3]) / 2))
+          [G]::Wheel(-3)
+          Start-Sleep -Seconds 1
+          L ("shot " + (Snap "04-panel-scrolled"))
+          [G]::Wheel(-6)
+          Start-Sleep -Seconds 1
+          L ("shot " + (Snap "05-panel-scrolled-more"))
           L ("=== STEP 7a idle 60 s with the panel open ===")
           $cpuOpen = CpuOver $p 60
           $p.Refresh()
@@ -165,9 +193,9 @@ jobs:
           Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force
 
           L ("=== STEP 9 panel closed: idle 60 s ===")
-          if ($dot -ne [IntPtr]::Zero) { [G]::Click($dx, $dy); Start-Sleep -Seconds 2 }
+          if ([G]::IsWindowVisible($panel)) { [Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep -Seconds 1 }
           $panelNow = [G]::Find($p.Id, "MDPanel")
-          L ("panel visible after second dot click=" + [G]::IsWindowVisible($panelNow))
+          L ("panel visible before closed-idle measurement=" + [G]::IsWindowVisible($panelNow))
           $cpuClosed = CpuOver $p 60
           $p.Refresh()
           L ("idle-closed cpu_pct=$cpuClosed ws_mb=$([math]::Round($p.WorkingSet64/1MB,1)) threads=$($p.Threads.Count)")
