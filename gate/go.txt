@@ -1,1 +1,1 @@
-440f8ae308b1369c774fb377fd394745 DesktopWidgets-2.0-f1fe30cc.exe run5
+530cb276f369731ac35f7efc22956446 DesktopWidgets-2.0-d028a398.exe run6-focus
