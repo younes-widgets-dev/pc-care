@@ -168,6 +168,27 @@ jobs:
           }
           L ("empty config: dot placed=" + $placed0 + " alive=" + (-not $p.HasExited) + " after " + $w + "s rect=" + [G]::Rect([G]::Find($p.Id,"MDDot")))
           L ("config after launch bytes=" + (Get-Item $cfgFile).Length)
+          $ep = [G]::Find($p.Id, "MDPanel")
+          if ($ep -ne [IntPtr]::Zero) {
+            $ed = [G]::Rect([G]::Find($p.Id,"MDDot")) -split ','
+            [G]::Click((([int]$ed[0]+[int]$ed[2])/2), (([int]$ed[1]+[int]$ed[3])/2)); Start-Sleep -Seconds 2
+            L ("EMPTY CONFIG: panel opens=" + [G]::IsWindowVisible($ep) + " rect=" + [G]::Rect($ep))
+            $se = (Snap "01b-empty-config-panel").Split(' ')[0]
+            if ([G]::IsWindowVisible($ep)) { $er = [G]::Rect($ep) -split ','; L ("shot " + (Crop $se "01b-empty-config-panel.png" ([int]$er[0]) ([int]$er[1]) ([int]$er[2]-[int]$er[0]) ([int]$er[3]-[int]$er[1]))) }
+            [Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep -Milliseconds 800
+          }
+          L ("=== STEP 1b RECOVER WITH A DEFAULT CONFIG ===")
+          Get-Process MagedDesk -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 1
+          Remove-Item $cfgFile -Force -ErrorAction SilentlyContinue
+          $p = Start-Process $exe -PassThru
+          for ($w = 1; $w -le 20; $w++) {
+            Start-Sleep -Seconds 1
+            if ($p.HasExited) { L ("recover: process exited after " + $w + "s"); break }
+            $d1 = [G]::Find($p.Id, "MDDot")
+            if ($d1 -ne [IntPtr]::Zero) { $r1 = [G]::Rect($d1) -split ','; if (-not ([int]$r1[0] -eq 0 -and [int]$r1[1] -eq 0)) { break } }
+          }
+          L ("recover: dot=" + [G]::Rect([G]::Find($p.Id,"MDDot")) + " alive=" + (-not $p.HasExited) + " after " + $w + "s")
           L ("=== STEP 1 launch ===")
           L ([G]::All($p.Id))
           Stage "after-launch" $p
@@ -182,8 +203,17 @@ jobs:
           DotShot $p "idle-circle"
 
           L ("=== STEP 2 click the dot, panel open ===")
+          $swOpen = [Diagnostics.Stopwatch]::StartNew()
           [G]::Click($dx, $dy)
-          Start-Sleep -Seconds 2
+          $openedMs = -1
+          for ($k = 0; $k -lt 40; $k++) {
+            Start-Sleep -Milliseconds 50
+            $pp = [G]::Find($p.Id, "MDPanel")
+            if ($pp -ne [IntPtr]::Zero -and [G]::IsWindowVisible($pp)) { $openedMs = $swOpen.ElapsedMilliseconds; break }
+          }
+          $swOpen.Stop()
+          L ("panel painted after dot click ms=" + $openedMs)
+          Start-Sleep -Milliseconds 300
           $panel = [G]::Find($p.Id, "MDPanel")
           L ("panel hwnd=" + $panel + " visible=" + [G]::IsWindowVisible($panel) + " rect=" + [G]::Rect($panel))
           L ("foreground=" + [G]::GetForegroundWindow() + " panelStoleFocus=" + ([G]::GetForegroundWindow() -eq $panel))
@@ -299,6 +329,28 @@ jobs:
           if (-not [G]::IsWindowVisible($panel)) { [G]::Click($dx, $dy); Start-Sleep -Seconds 2 }
           L ("panel visible for idle=" + [G]::IsWindowVisible($panel))
 
+          L ("=== STEP 3c ROW SWEEP: click every visible row, log what happens ===")
+          $prr = PanelRect $p
+          if (-not $prr) { [G]::Click($dx, $dy); Start-Sleep -Seconds 2; $prr = PanelRect $p }
+          if ($prr) {
+            $rx = [int](([int]$prr[0]+[int]$prr[2])/2)
+            $y0 = [int]$prr[1] + 150
+            for ($i = 0; $i -lt 10; $i++) {
+              $yy = $y0 + $i*49
+              if ($yy -gt ([int]$prr[3]-90)) { break }
+              [G]::Click($rx, $yy); Start-Sleep -Milliseconds 1400
+              $nt = [G]::Find($p.Id, "MDNotice")
+              $vis = if ($nt -ne [IntPtr]::Zero) { [G]::IsWindowVisible($nt) } else { $false }
+              $newp = @()
+              try { $newp = Get-Process -ErrorAction SilentlyContinue | Where-Object { try { $_.StartTime -gt (Get-Date).AddSeconds(-10) } catch { $false } } | Select-Object -ExpandProperty ProcessName } catch {}
+              L ("row y=" + $yy + " noticeVisible=" + $vis + " noticeRect=" + [G]::Rect($nt) + " panelVisible=" + [G]::IsWindowVisible($panel) + " newProcs=" + (($newp | Sort-Object -Unique) -join ','))
+              L ("shot " + (Snap ("07-row-" + $i)))
+              if ($vis) { $nr = [G]::Rect($nt) -split ','; $sn = "07-row-" + $i + ".png"; if ([int]$nr[2] -gt [int]$nr[0]) { L ("shot " + (Crop $sn ("07-row-" + $i + "-notice.png") ([int]$nr[0]) ([int]$nr[1]) ([int]$nr[2]-[int]$nr[0]) ([int]$nr[3]-[int]$nr[1]))) } }
+              if (-not [G]::IsWindowVisible($panel)) { [G]::Click($dx, $dy); Start-Sleep -Seconds 1 }
+            }
+            $s7 = (Snap "07-row-sweep-end").Split(' ')[0]
+            L ("shot " + (Crop $s7 "07-row-sweep-end.png" ([int]$prr[0]) ([int]$prr[1]) ([int]$prr[2]-[int]$prr[0]) ([int]$prr[3]-[int]$prr[1])))
+          } else { L "FAIL row sweep: no panel rect" }
           L ("=== STEP 4 HOVER the dot ===")
           if ([G]::IsWindowVisible($panel)) { [Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep -Seconds 1 }
           [void][G]::Move(300, 400); Start-Sleep -Milliseconds 600
