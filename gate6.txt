@@ -451,3 +451,16 @@ Ping statistics for 1.1.1.1:
 22:07:07 config file C:\Users\runneradmin\AppData\Roaming\MagedDesk\MagedDesk\config.json 249
 22:07:07 file C:\Users\runneradmin\AppData\Roaming\MagedDesk\MagedDesk\config.json 249
 22:07:07 RESULT SUMMARY alive=False dot_found=True cpu_open=0.05 cpu_closed=0
+22:14:36 exe=D:\a\pc-care\pc-care\MagedDesk.exe size=0 md5=
+22:14:37 === STEP 1 EMPTY CONFIG LAUNCH ===
+22:14:37 wrote config bytes=53 content={"version":9,"settings":{"mode":"dark"},"items":[]}
+
+22:14:58 empty config: dot placed=False alive=True after 21s rect=norect
+22:14:58 config after launch bytes=53
+22:14:58 === STEP 1 launch ===
+22:14:58 
+22:14:58 STAGE after-launch alive=True threads=0 handles= cpu_s=0 ws_mb=0 priv_mb=0 WM_NULL_dot=-1/0ms WM_NULL_panel=-1/0ms dotVisible=False panelVisible=False
+22:14:59 shot 01-desktop-after-launch.png 1024x768
+22:14:59 config exists=True path=C:\Users\runneradmin\AppData\Roaming\MagedDesk\MagedDesk\config.json
+22:14:59 config size=53
+22:14:59 FAIL step1: MDDot window not found
