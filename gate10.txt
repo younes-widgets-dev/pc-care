@@ -1,0 +1,17 @@
+23:06:12 exe=D:\a\pc-care\pc-care\MagedDesk.exe size=5003776 md5=422C2C30ABBE9FEB57F03BC74B3D7B9E
+23:06:12 === A CLIPBOARD: seed two entries, filter, open, click first item ===
+23:06:13 clipboard seeded, now=GATE-CLIP-TWO-222
+23:06:21 clipboard filtered rect=413,446,416,290 card-clip-filtered.png 416x290
+23:06:23 clipboard opened card-clip-open.png 416x290 rect=413,446,416,290
+23:06:23 clip files: 
+23:06:25 after clicking the first clipboard item, clipboard=CLIPBOARD-CLEARED
+23:06:25 === B CALENDAR: filter to cal, click it ===
+23:06:31 calendar filtered rect=413,446,416,290 card-cal-filtered.png 416x290
+23:06:34 calendar opened card-cal-open.png 416x290
+23:06:34 calendar app cpu_s=0.44
+23:06:34 === C STOPWATCH: filter to stop, click it, wait, capture twice ===
+23:06:41 stopwatch filtered rect=413,446,416,290 card-sw-filtered.png 416x290
+23:06:42 stopwatch opened card-sw-open.png 416x290
+23:06:48 stopwatch +6s card-sw-open6.png 416x290
+23:06:48 stopwatch cpu over 6 s ms=94 (panel open, stopwatch view)
+23:06:48 === DONE ===
