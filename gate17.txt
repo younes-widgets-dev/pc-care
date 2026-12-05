@@ -1,0 +1,35 @@
+23:39:05 exe=D:\a\pc-care\pc-care\MagedDesk.exe size=5079552 md5=D2264F2413E649081E5DA81B3298DAB3
+23:39:05 === 0 APP RUNNING, copy A, then CLEAR the clipboard ===
+23:39:12 clipboard before=[] (empty means a successful click must put A back)
+23:39:13 card rect=461,350,376,386
+23:39:14 card card-size.png 376x386
+23:39:14 === 1 CLIPBOARD ROW: filtered open, captures at 0, 300 ms, 3 s ===
+23:39:17 clip filtered 461,436,376,300 card-clip-f.png 376x300
+23:39:18 clip after 461,350,376,386 card-clip-a.png 376x386
+23:39:18 clip clicklog:
+open px=461 py=350 scale=1.000 canvas=376x386 panel=320x330 scroll=0 band=144..292 rows=clock@144+78,rings@256+32
+down lp=6422718 design=190.0,98.0 hit=1
+up lp=6422718 design=190.0,98.0 hit=1
+down lp=10944712 design=200.0,167.0 hit=2
+up lp=10944712 design=200.0,167.0 hit=2
+23:39:19 open t0 461,350,376,386 card-o-t0.png 376x386
+23:39:19 open t300 461,350,376,386 card-o-t300.png 376x386
+23:39:22 open t3000 461,350,376,386 card-o-t3000.png 376x386
+23:39:22 scroll lines from clicklog:
+open px=461 py=350 scale=1.000 canvas=376x386 panel=320x330 scroll=0 band=144..292 rows=clock@144+78,rings@256+32
+23:39:22 === 2 CLICK THE FIRST ENTRY and read the clipboard ===
+23:39:24 after clicking the entry clipboard=[A-CLIPPROOF-98765] expect A-CLIPPROOF-98765
+23:39:24 clicklog:
+up lp=6422718 design=190.0,98.0 hit=1
+down lp=10944712 design=200.0,167.0 hit=2
+up lp=10944712 design=200.0,167.0 hit=2
+down lp=16384188 design=188.0,250.0 hit=3
+up lp=16384188 design=188.0,250.0 hit=3
+23:39:24 after entry card-after-entry.png 376x386
+23:39:24 === 3 CLOSE THE ROW: captures at 0 and 1 s ===
+23:39:24 close t0 461,350,376,386 card-c-t0.png 376x386
+23:39:25 close t1000 461,350,376,386 card-c-t1000.png 376x386
+23:39:25 scroll lines after close:
+open px=461 py=350 scale=1.000 canvas=376x386 panel=320x330 scroll=0 band=144..292 rows=clock@144+78,rings@256+32
+2026-12-05 23:39:24 miss lp=10944700 design=188.0,167.0 client=376x386 canvas=376x386 scale=1.000 hits=8 scroll=38.0 band=144..292
+23:39:25 === DONE ===
