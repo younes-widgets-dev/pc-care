@@ -1,2 +1,2 @@
-e9f5b014b149e2cfab682329f1736743 MenuStudio-1.2.0-ab3c8f82.exe run7
+e9f5b014b149e2cfab682329f1736743 MenuStudio-1.2.0-ab3c8f82.exe run8
 parts: part00
