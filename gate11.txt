@@ -1,0 +1,45 @@
+23:09:28 exe=D:\a\pc-care\pc-care\MagedDesk.exe size=5072384 md5=C9CADF968ACD5966292F9E3F6C3C061A
+23:09:28 === 1 STORAGE FIRST FRAME ===
+23:09:32 first frame @180ms card-first-frame.png 416x752
+23:09:34 second frame @1.7s card-second-frame.png 416x752
+23:09:34 === 2 CLIPBOARD row ===
+23:09:42 clip filtered rect=413,446,416,290 card-clip-filtered.png 416x290
+23:09:44 clip after click panel=413,446,416,290 card-clip-after.png 416x290
+23:09:44 clip clicklog: MISSING
+23:09:46 clipboard after clicking first item=CLIPBOARD-CLEARED
+23:09:46 clip-item clicklog: MISSING
+23:09:46 === 3 CALENDAR row ===
+23:09:53 cal filtered rect=413,446,416,290 card-cal-filtered.png 416x290
+23:09:54 cal after click panel=413,446,416,290 card-cal-after.png 416x290
+23:09:54 cal clicklog: MISSING
+23:09:54 === 4 STOPWATCH row ===
+23:10:01 stop filtered rect=413,446,416,290 card-stop-filtered.png 416x290
+23:10:03 stop after click panel=413,446,416,290 card-stop-after.png 416x290
+23:10:03 stop clicklog: MISSING
+23:10:08 stopwatch +5s card-stop-5s.png 416x290 cpuMs=219
+23:10:08 === 5 PC CARE row ===
+23:10:15 pc filtered rect=413,446,416,290 card-pc-filtered.png 416x290
+23:10:17 pc after click panel=GONE desk-pc-after.png 1024x768
+23:10:17 pc clicklog: MISSING
+23:10:17 pc-care notice visible=True
+23:10:17 === 6 KEYBOARD BACKLIGHT row ===
+23:10:24 kbd filtered rect=413,446,416,290 card-kbd-filtered.png 416x290
+23:10:25 kbd after click panel=413,446,416,290 card-kbd-after.png 416x290
+23:10:25 kbd clicklog: MISSING
+23:10:25 === 7 MENUSTUDIO row ===
+23:10:32 menu filtered rect=413,398,416,338 card-menu-filtered.png 416x338
+23:10:34 menu after click panel=413,398,416,338 card-menu-after.png 416x338
+23:10:34 menu clicklog: MISSING
+23:10:34 menustudio notice visible=True
+23:10:34 === 8 FOCUS EXIT: click a widget, then check foreground and typing ===
+23:10:41 health filtered rect=413,446,416,290 card-health-filtered.png 416x290
+23:10:43 health after click panel=413,446,416,290 card-health-after.png 416x290
+23:10:43 health clicklog: MISSING
+23:10:43 after widget click foreground=590214 zero=False
+23:10:44 FAIL focus2: panel did not open
+23:10:44 === 9 IDLE numbers ===
+23:11:19 idle open 30s cpu_pct=1.98 ws_mb=30.3 priv_mb=57.2
+23:11:50 idle closed 30s cpu_pct=0 ws_mb=26.7
+23:11:50 clicklog tail:
+
+23:11:50 === DONE ===
