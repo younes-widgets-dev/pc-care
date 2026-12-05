@@ -82,6 +82,7 @@ jobs:
           Copy-Item "$env:GITHUB_WORKSPACE\status.txt" . -ErrorAction SilentlyContinue
           Copy-Item "$env:GITHUB_WORKSPACE\shots" . -Recurse -ErrorAction SilentlyContinue
           Copy-Item "$env:GITHUB_WORKSPACE\out\PCCare.exe" . -ErrorAction SilentlyContinue
+          Copy-Item "$env:GITHUB_WORKSPACE\out\PCCare.exe" "PCCare-2.1.exe" -ErrorAction SilentlyContinue
           git add -A
           git commit -q -m "preview $env:GITHUB_SHA" --allow-empty
           git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" preview
