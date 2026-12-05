@@ -1,0 +1,103 @@
+20:18:38 exe md5 8868C38FF67F30481685474AB1F04197 size 70656
+20:18:38 launched pid=6048
+20:18:48 STAGE 1 after-launch(10s): alive, top-level windows=7 threads=7 cpu_s=0.156 ws_MB=30 responding=True
+20:18:48   hwnd=66056 class=GDI+ Hook Window Class visible=False WM_NULL=1 in 0ms -> OK
+20:18:48   hwnd=66054 class=WindowsForms10.Window.0.app.0.141b42a_r6_ad1 visible=False WM_NULL=1 in 0ms -> OK
+20:18:48   hwnd=66052 class=WindowsForms10.Window.0.app.0.141b42a_r6_ad1 visible=False WM_NULL=1 in 0ms -> OK
+20:18:48   hwnd=66050 class=.NET-BroadcastEventWindow.4.0.0.0.141b42a.0 visible=False WM_NULL=1 in 0ms -> OK
+20:18:48   hwnd=197074 class=WindowsForms10.Window.8.app.0.141b42a_r6_ad1 visible=False WM_NULL=1 in 0ms -> OK
+20:18:48   hwnd=66058 class=IME visible=False WM_NULL=1 in 0ms -> OK
+20:18:48   hwnd=262636 class=IME visible=False WM_NULL=1 in 0ms -> OK
+20:18:48 === 2 cursor round with the hook installed ===
+20:18:48   round1 MoveTo(200,200) SendInput=1/1 GetCursorPos=(200,200) landed=True
+20:18:49   round1 MoveTo(600,400) SendInput=1/1 GetCursorPos=(600,400) landed=True
+20:18:49 === 3 real right-click: the app's menu must open ===
+20:18:49 === 3-app-menu right-click at (620,690) ===
+20:18:51 right-click at (620,690) SendInput=2/2 lasterr=0 WindowFromPoint={WindowFromPoint(620,690)={hwnd=65724 pid=6980 class=SysListView32} root={hwnd=65712 pid=6980 class=Progman}}
+20:18:53   NEW hwnd=197094 pid=6048 class=WindowsForms10.Window.8.app.0.141b42a_r6_ad1 title='Menu Studio' rect=620,448,870,720 => MENUSTUDIO
+20:18:53   APP MENU hwnd=197094 rect=620,448,870,720 WM_NULL=1 in 0ms
+20:18:53 VERDICT 3-app-menu: appOwn=1 windowsMenuWindows=0 otherNew=0 | screen 1845/4800 sampled px differ | MENUSTUDIO opened its own window(s)
+20:18:53 Esc 2
+20:18:54 MENU-STATE after right-click: visibleAppWindows=0 menuStudioWindows=0 :: 
+20:18:54 === 3c dismiss the app menu: real LEFT click on the desktop at (300,700) ===
+20:18:54 cursor=(300,700) SetCursorPos=True WindowFromPoint={hwnd=65724 pid=6980 class=SysListView32} root={hwnd=65712 pid=6980 class=Progman} target=0 landedOnApp=False SendInput_returned=2(of 2) lasterr=0
+20:18:56 MENU-STATE after dismiss: visibleAppWindows=0 menuStudioWindows=0 :: 
+20:18:56 === 4 sweep with the hook still installed and the menu dismissed ===
+20:18:56 STAGE 4 after-dismiss: alive, top-level windows=8 threads=7 cpu_s=0.188 ws_MB=35 responding=True
+20:18:56   hwnd=66056 class=GDI+ Hook Window Class visible=False WM_NULL=1 in 0ms -> OK
+20:18:56   hwnd=66054 class=WindowsForms10.Window.0.app.0.141b42a_r6_ad1 visible=False WM_NULL=1 in 0ms -> OK
+20:18:56   hwnd=66052 class=WindowsForms10.Window.0.app.0.141b42a_r6_ad1 visible=False WM_NULL=1 in 0ms -> OK
+20:18:56   hwnd=66050 class=.NET-BroadcastEventWindow.4.0.0.0.141b42a.0 visible=False WM_NULL=1 in 0ms -> OK
+20:18:56   hwnd=197074 class=WindowsForms10.Window.8.app.0.141b42a_r6_ad1 visible=False WM_NULL=1 in 0ms -> OK
+20:18:56   hwnd=131568 class=MSCTFIME UI visible=False WM_NULL=1 in 0ms -> OK
+20:18:56   hwnd=262636 class=IME visible=False WM_NULL=1 in 0ms -> OK
+20:18:56   hwnd=66058 class=IME visible=False WM_NULL=1 in 0ms -> OK
+20:18:56 === 5 kill route: real keyboard Ctrl+Alt+M ===
+20:18:56 Ctrl+Alt+M SendInput=6/6 lasterr=0
+20:18:59 after Ctrl+Alt+M: processExited=False threads=7 cpu_s=0.188 ws_MB=35 responding=True
+20:18:59 === 5-after-kill-route right-click at (620,690) ===
+20:19:00 right-click at (620,690) SendInput=2/2 lasterr=0 WindowFromPoint={WindowFromPoint(620,690)={hwnd=65724 pid=6980 class=SysListView32} root={hwnd=65712 pid=6980 class=Progman}}
+20:19:02   NEW hwnd=196728 pid=6980 class=XamlExplorerHostIslandWindow_WASDK title='' rect=0,0,0,0 => windows-menu
+20:19:02 VERDICT 5-after-kill-route: appOwn=0 windowsMenuWindows=1 otherNew=0 | screen 0/4800 sampled px differ | normal Windows menu appeared (explorer-owned)
+20:19:02 Esc 2
+20:19:03 MENU-STATE after the post-kill-route click: visibleAppWindows=0 menuStudioWindows=0 :: 
+20:19:03 === 5b app log tail after the real test ===
+20:19:03 LOGTAIL D:\a\pc-care\pc-care\MenuStudio-log.txt
+20:19:03   LOG| 2026-12-05 20:18:38.133  --- Menu Studio 1.2.1 starting
+20:19:03   LOG| 2026-12-05 20:18:38.135  exe=D:\a\pc-care\pc-care\target.exe | os=Microsoft Windows NT 6.2.9200.0 | clr=4.0.30319.42000 | 64bit=True | interactive=True
+20:19:03   LOG| 2026-12-05 20:18:38.135  log files: D:\a\pc-care\pc-care\MenuStudio-log.txt ; C:\Users\runneradmin\AppData\Roaming\MenuStudio\MenuStudio-log.txt
+20:19:03   LOG| 2026-12-05 20:18:38.139  session=2 user=runneradmin desktop=interactive
+20:19:03   LOG| 2026-12-05 20:18:38.141  instance lock taken
+20:19:03   LOG| 2026-12-05 20:18:38.147  accent=#C4EC38 | enabled=True
+20:19:03   LOG| 2026-12-05 20:18:38.244  host window created, hwnd=0x301D2
+20:19:03   LOG| 2026-12-05 20:18:38.250  startup queued onto the running loop
+20:19:03   LOG| 2026-12-05 20:18:38.254  startup: running on the UI thread, message loop is pumping
+20:19:03   LOG| 2026-12-05 20:18:38.397  tray icon created: visible=True icon=32x32
+20:19:03   LOG| 2026-12-05 20:18:38.397  enabled setting=True
+20:19:03   LOG| 2026-12-05 20:18:38.399  hook install: hmod=0x2101B0C0000 result=0x7022D err=0
+20:19:03   LOG| 2026-12-05 20:18:38.399  hook installed on thread 1
+20:19:03   LOG| 2026-12-05 20:18:38.401  RegisterHotKey Ctrl+Alt+M = True
+20:19:03   LOG| 2026-12-05 20:18:38.403  heartbeat: hookCalls=0 desktopHits=0 menusShown=0 installed=True enabled=True slow=0 tray=True lastPoint=-1,-1 lastWindows=win=? root=?
+20:19:03   LOG| 2026-12-05 20:18:51.078  host: WM_SHOWMENU 620,690
+20:19:03   LOG| 2026-12-05 20:18:53.394  heartbeat: hookCalls=1 desktopHits=1 menusShown=1 installed=True enabled=True slow=0 tray=True lastPoint=620,690 lastWindows=win=SysListView32 root=Progman
+20:19:03   LOG| 2026-12-05 20:18:56.536  host: WM_HOTKEY
+20:19:03   LOG| 2026-12-05 20:18:56.542  SetHook(False) installed=False
+20:19:03 LOGTAIL C:\Users\runneradmin\AppData\Roaming\MenuStudio\MenuStudio-log.txt
+20:19:03   LOG| 2026-12-05 20:18:38.133  --- Menu Studio 1.2.1 starting
+20:19:03   LOG| 2026-12-05 20:18:38.135  exe=D:\a\pc-care\pc-care\target.exe | os=Microsoft Windows NT 6.2.9200.0 | clr=4.0.30319.42000 | 64bit=True | interactive=True
+20:19:03   LOG| 2026-12-05 20:18:38.135  log files: D:\a\pc-care\pc-care\MenuStudio-log.txt ; C:\Users\runneradmin\AppData\Roaming\MenuStudio\MenuStudio-log.txt
+20:19:03   LOG| 2026-12-05 20:18:38.139  session=2 user=runneradmin desktop=interactive
+20:19:03   LOG| 2026-12-05 20:18:38.141  instance lock taken
+20:19:03   LOG| 2026-12-05 20:18:38.147  accent=#C4EC38 | enabled=True
+20:19:03   LOG| 2026-12-05 20:18:38.244  host window created, hwnd=0x301D2
+20:19:03   LOG| 2026-12-05 20:18:38.250  startup queued onto the running loop
+20:19:03   LOG| 2026-12-05 20:18:38.254  startup: running on the UI thread, message loop is pumping
+20:19:03   LOG| 2026-12-05 20:18:38.397  tray icon created: visible=True icon=32x32
+20:19:03   LOG| 2026-12-05 20:18:38.397  enabled setting=True
+20:19:03   LOG| 2026-12-05 20:18:38.399  hook install: hmod=0x2101B0C0000 result=0x7022D err=0
+20:19:03   LOG| 2026-12-05 20:18:38.399  hook installed on thread 1
+20:19:03   LOG| 2026-12-05 20:18:38.401  RegisterHotKey Ctrl+Alt+M = True
+20:19:03   LOG| 2026-12-05 20:18:38.403  heartbeat: hookCalls=0 desktopHits=0 menusShown=0 installed=True enabled=True slow=0 tray=True lastPoint=-1,-1 lastWindows=win=? root=?
+20:19:03   LOG| 2026-12-05 20:18:51.078  host: WM_SHOWMENU 620,690
+20:19:03   LOG| 2026-12-05 20:18:53.394  heartbeat: hookCalls=1 desktopHits=1 menusShown=1 installed=True enabled=True slow=0 tray=True lastPoint=620,690 lastWindows=win=SysListView32 root=Progman
+20:19:03   LOG| 2026-12-05 20:18:56.536  host: WM_HOTKEY
+20:19:03   LOG| 2026-12-05 20:18:56.542  SetHook(False) installed=False
+20:19:03 === 6 idle 30 s with the hook in whatever state the hotkey left it ===
+20:19:33 STAGE 6 after-30s-idle: alive, top-level windows=8 threads=5 cpu_s=0.188 ws_MB=35 responding=True
+20:19:33   hwnd=66056 class=GDI+ Hook Window Class visible=False WM_NULL=1 in 0ms -> OK
+20:19:33   hwnd=66054 class=WindowsForms10.Window.0.app.0.141b42a_r6_ad1 visible=False WM_NULL=1 in 0ms -> OK
+20:19:33   hwnd=66052 class=WindowsForms10.Window.0.app.0.141b42a_r6_ad1 visible=False WM_NULL=1 in 0ms -> OK
+20:19:33   hwnd=66050 class=.NET-BroadcastEventWindow.4.0.0.0.141b42a.0 visible=False WM_NULL=1 in 0ms -> OK
+20:19:33   hwnd=197074 class=WindowsForms10.Window.8.app.0.141b42a_r6_ad1 visible=False WM_NULL=1 in 0ms -> OK
+20:19:33   hwnd=131568 class=MSCTFIME UI visible=False WM_NULL=1 in 0ms -> OK
+20:19:33   hwnd=262636 class=IME visible=False WM_NULL=1 in 0ms -> OK
+20:19:33   hwnd=66058 class=IME visible=False WM_NULL=1 in 0ms -> OK
+20:19:33 final cursor test: MoveTo(300,300) SendInput=1/1 GetCursorPos=(300,300) landed=True
+20:19:36 === 7 CONTROL: app killed, right-click again ===
+20:19:36 === 7-control-after-app-killed right-click at (620,690) ===
+20:19:37 right-click at (620,690) SendInput=2/2 lasterr=0 WindowFromPoint={WindowFromPoint(620,690)={hwnd=65724 pid=6980 class=SysListView32} root={hwnd=65712 pid=6980 class=Progman}}
+20:19:39   NEW hwnd=131634 pid=6980 class=Microsoft.UI.Content.PopupWindowSiteBridge title='PopupHost' rect=610,340,810,660 => windows-menu
+20:19:39   NEW hwnd=262542 pid=6980 class=Microsoft.UI.Content.PopupWindowSiteBridge title='PopupHost' rect=610,640,810,708 => windows-menu
+20:19:39 VERDICT 7-control-after-app-killed: appOwn=0 windowsMenuWindows=2 otherNew=0 | screen 1495/4800 sampled px differ | normal Windows menu appeared (explorer-owned)
+20:19:39 Esc 2
+20:19:40 RESULT wm_null=PASS (read the VERDICT and MENU-STATE lines)
