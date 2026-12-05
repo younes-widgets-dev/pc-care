@@ -28,9 +28,9 @@ jobs:
           if (Test-Path src\dotpanel\go.mod) { Set-Location src\dotpanel } else { Set-Location src }
           Get-Content go.mod
           $env:CGO_ENABLED = "0"
-          go build -trimpath -buildvcs=false -ldflags "-H=windowsgui" -o "$pwd\..\..\MagedDesk.exe" .
+          go build -trimpath -buildvcs=false -ldflags "-H=windowsgui" -o "$env:GITHUB_WORKSPACE\MagedDesk.exe" .
           if ($LASTEXITCODE -ne 0) { Write-Host "GO BUILD FAILED exit=$LASTEXITCODE"; exit 1 }
-          $f = Get-Item "$pwd\..\..\MagedDesk.exe"
+          $f = Get-Item "$env:GITHUB_WORKSPACE\MagedDesk.exe"
           Write-Host ("BUILT size=" + $f.Length + " md5=" + (Get-FileHash $f.FullName -Algorithm MD5).Hash)
 
       - name: Gate harness
