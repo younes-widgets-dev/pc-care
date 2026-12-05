@@ -65,6 +65,7 @@ jobs:
             public static int Ping(IntPtr h, out int ms){ IntPtr r; var sw=System.Diagnostics.Stopwatch.StartNew(); IntPtr ok=SendMessageTimeout(h,0,IntPtr.Zero,IntPtr.Zero,2,3000,out r); ms=(int)sw.ElapsedMilliseconds; return ok.ToInt32(); }
             public static void Wheel(int notches){ mouse_event(0x0800, 0, 0, (uint)(notches*120), IntPtr.Zero); }
             public static void Click(int x,int y){ SetCursorPos(x,y); System.Threading.Thread.Sleep(150); mouse_event(0x0002,0,0,0,IntPtr.Zero); System.Threading.Thread.Sleep(80); mouse_event(0x0004,0,0,0,IntPtr.Zero); }
+            public static string Snap2(uint pid){ var sb=new StringBuilder(); EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p); if(p==pid){ sb.Append(Cls(h)+"|"+Txt(h)+"|visible="+IsWindowVisible(h)+"|"+Rect(h)+"\n"); } return true; }, IntPtr.Zero); return sb.ToString(); }
             public static string All(uint pid){ var sb=new StringBuilder(); EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p); if(p==pid) sb.Append("hwnd="+h+" class='"+Cls(h)+"' title='"+Txt(h)+"' visible="+IsWindowVisible(h)+" rect="+Rect(h)+"\n"); return true; }, IntPtr.Zero); return sb.ToString(); }
             public static IntPtr Find(uint pid, string cls){ IntPtr res=IntPtr.Zero; EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p); if(p==pid && Cls(h)==cls){ res=h; return false; } return true; }, IntPtr.Zero); return res; }
             public static IntPtr FindVisible(uint pid, string cls){ IntPtr res=IntPtr.Zero; EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p); if(p==pid && Cls(h)==cls && IsWindowVisible(h)){ res=h; return false; } return true; }, IntPtr.Zero); return res; }
@@ -165,6 +166,26 @@ jobs:
           [G]::Wheel(-6)
           Start-Sleep -Seconds 1
           L ("shot " + (Snap "05-panel-scrolled-more"))
+          L ("=== STEP 3 click Health scan (bottom-scrolled layout) ===")
+          [G]::Wheel(-20); Start-Sleep -Seconds 1
+          L ("shot " + (Snap "06-bottom-of-list"))
+          $before3 = [G]::Snap2($p.Id)
+          [G]::Click(600, 436)
+          Start-Sleep -Seconds 3
+          L ("after Health scan click foreground=" + [G]::GetForegroundWindow())
+          L ("windows now:\n" + [G]::Snap2($p.Id))
+          L ("shot " + (Snap "07-after-health-scan"))
+          L ("=== STEP 3b open the settings chevron ===")
+          [G]::Click(777, 49)
+          Start-Sleep -Seconds 2
+          L ("windows after chevron:\n" + [G]::Snap2($p.Id))
+          L ("shot " + (Snap "09-after-chevron"))
+          L ("=== STEP 3c type in the search box ===")
+          [G]::Click(600, 101)
+          Start-Sleep -Seconds 1
+          [Windows.Forms.SendKeys]::SendWait("cl")
+          Start-Sleep -Seconds 2
+          L ("shot " + (Snap "10-search-cl"))
           L ("=== STEP 7a idle 60 s with the panel open ===")
           $cpuOpen = CpuOver $p 60
           $p.Refresh()
