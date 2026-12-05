@@ -1,0 +1,106 @@
+23:14:37 exe=D:\a\pc-care\pc-care\MagedDesk.exe size=5074944 md5=43F1EE23628E8C5F3D4DB2EF6AA9235B
+23:14:37 === 1 CLIPBOARD ROUND TRIP ===
+23:14:38 clipboard before=OTHER-TEXT-111
+23:14:46 clip filtered 413,446,416,290 card-clip-f.png 416x290
+23:14:48 clip after 413,280,416,456 card-clip-a.png 416x456
+23:14:48 clip clicklog:
+open px=413 py=-16 scale=1.000 canvas=416x752 panel=360x696 scroll=0 band=144..668 rows=clock@144+78,rings@256+96,status@352+68,disks@454+58,diskio@512+78,net@624+44
+down lp=6422718 design=190.0,98.0 hit=1
+up lp=6422718 design=190.0,98.0 hit=1
+down lp=10944712 design=200.0,167.0 hit=2
+up lp=10944712 design=200.0,167.0 hit=2
+23:14:48 clipboard list view card-clip-list.png 416x456
+23:14:49 clipboard after clicking the entry=OTHER-TEXT-111
+23:14:49 clip-entry clicklog:
+open px=413 py=-16 scale=1.000 canvas=416x752 panel=360x696 scroll=0 band=144..668 rows=clock@144+78,rings@256+96,status@352+68,disks@454+58,diskio@512+78,net@624+44
+down lp=6422718 design=190.0,98.0 hit=1
+up lp=6422718 design=190.0,98.0 hit=1
+down lp=10944712 design=200.0,167.0 hit=2
+up lp=10944712 design=200.0,167.0 hit=2
+down lp=16384200 design=200.0,250.0 hit=3
+up lp=16384200 design=200.0,250.0 hit=3
+23:14:49 clip end card-clip-end.png 416x456
+23:14:49 === 2 CALENDAR filtered ===
+23:14:56 cal filtered 413,446,416,290 card-cal-f.png 416x290
+23:14:58 cal after 413,148,416,588 card-cal-a.png 416x588
+23:14:58 cal clicklog:
+up lp=10944712 design=200.0,167.0 hit=2
+down lp=16384200 design=200.0,250.0 hit=3
+up lp=16384200 design=200.0,250.0 hit=3
+open px=413 py=-16 scale=1.000 canvas=416x752 panel=360x696 scroll=0 band=144..668 rows=clock@144+78,rings@256+96,status@352+68,disks@454+58,diskio@512+78,net@624+44
+down lp=6422718 design=190.0,98.0 hit=1
+up lp=6422718 design=190.0,98.0 hit=1
+down lp=10944712 design=200.0,167.0 hit=2
+up lp=10944712 design=200.0,167.0 hit=2
+23:14:58 === 3 STOPWATCH filtered ===
+23:15:05 stop filtered 413,446,416,290 card-stop-f.png 416x290
+23:15:07 stop after 413,284,416,452 card-stop-a.png 416x452
+23:15:07 stop clicklog:
+up lp=6422718 design=190.0,98.0 hit=1
+down lp=10944712 design=200.0,167.0 hit=2
+up lp=10944712 design=200.0,167.0 hit=2
+open px=413 py=-16 scale=1.000 canvas=416x752 panel=360x696 scroll=0 band=144..668 rows=clock@144+78,rings@256+96,status@352+68,disks@454+58,diskio@512+78,net@624+44
+down lp=6422718 design=190.0,98.0 hit=1
+up lp=6422718 design=190.0,98.0 hit=1
+down lp=10944712 design=200.0,167.0 hit=2
+up lp=10944712 design=200.0,167.0 hit=2
+23:15:11 stopwatch +4s card-stop-4s.png 416x452
+23:15:11 === 4 ROWS WITHOUT FILTERING: scroll then click ===
+23:15:18 rows view 413,-16,416,752 card-rows.png 416x752
+23:15:20 PC Care click: panelNow=False notice=True
+23:15:20 pc desk-pc2.png 1024x768
+23:15:20 pc2 clicklog:
+open px=413 py=-16 scale=1.000 canvas=416x752 panel=360x696 scroll=0 band=144..668 rows=clock@144+78,rings@256+96,status@352+68,disks@454+58,diskio@512+78,net@624+44
+down lp=6422718 design=190.0,98.0 hit=1
+up lp=6422718 design=190.0,98.0 hit=1
+down lp=10944712 design=200.0,167.0 hit=2
+up lp=10944712 design=200.0,167.0 hit=2
+open px=413 py=-16 scale=1.000 canvas=416x752 panel=360x696 scroll=0 band=144..668 rows=clock@144+78,rings@256+96,status@352+68,disks@454+58,diskio@512+78,net@624+44
+down lp=19071176 design=200.0,291.0 hit=3
+up lp=19071176 design=200.0,291.0 hit=3
+23:15:20 === 5 FOCUS EXIT ===
+23:15:27 health filtered 413,446,416,290 card-health-f.png 416x290
+23:15:29 health after 413,132,416,604 card-health-a.png 416x604
+23:15:29 health clicklog:
+open px=413 py=-16 scale=1.000 canvas=416x752 panel=360x696 scroll=0 band=144..668 rows=clock@144+78,rings@256+96,status@352+68,disks@454+58,diskio@512+78,net@624+44
+down lp=19071176 design=200.0,291.0 hit=3
+up lp=19071176 design=200.0,291.0 hit=3
+open px=413 py=-16 scale=1.000 canvas=416x752 panel=360x696 scroll=0 band=144..668 rows=clock@144+78,rings@256+96,status@352+68,disks@454+58,diskio@512+78,net@624+44
+down lp=6422718 design=190.0,98.0 hit=1
+up lp=6422718 design=190.0,98.0 hit=1
+down lp=10944712 design=200.0,167.0 hit=2
+up lp=10944712 design=200.0,167.0 hit=2
+23:15:29 after health click foreground=327856 zero=False
+23:15:30 FAIL focus2: panel did not open
+23:15:30 === 6 STORAGE FIRST FRAME and CONNECT row ===
+23:15:35 first frame card-first-frame.png 416x752
+23:15:37 later frame card-later-frame.png 416x752
+23:15:37 === 7 IDLE numbers ===
+23:16:07 idle open 30s cpu_pct=1.51 ws_mb=30.7 priv_mb=57.7
+23:16:38 idle closed 30s cpu_pct=0 ws_mb=26.8
+23:16:38 clicklog final:
+up lp=6422718 design=190.0,98.0 hit=1
+down lp=10944712 design=200.0,167.0 hit=2
+up lp=10944712 design=200.0,167.0 hit=2
+down lp=16384200 design=200.0,250.0 hit=3
+up lp=16384200 design=200.0,250.0 hit=3
+open px=413 py=-16 scale=1.000 canvas=416x752 panel=360x696 scroll=0 band=144..668 rows=clock@144+78,rings@256+96,status@352+68,disks@454+58,diskio@512+78,net@624+44
+down lp=6422718 design=190.0,98.0 hit=1
+up lp=6422718 design=190.0,98.0 hit=1
+down lp=10944712 design=200.0,167.0 hit=2
+up lp=10944712 design=200.0,167.0 hit=2
+open px=413 py=-16 scale=1.000 canvas=416x752 panel=360x696 scroll=0 band=144..668 rows=clock@144+78,rings@256+96,status@352+68,disks@454+58,diskio@512+78,net@624+44
+down lp=6422718 design=190.0,98.0 hit=1
+up lp=6422718 design=190.0,98.0 hit=1
+down lp=10944712 design=200.0,167.0 hit=2
+up lp=10944712 design=200.0,167.0 hit=2
+open px=413 py=-16 scale=1.000 canvas=416x752 panel=360x696 scroll=0 band=144..668 rows=clock@144+78,rings@256+96,status@352+68,disks@454+58,diskio@512+78,net@624+44
+down lp=19071176 design=200.0,291.0 hit=3
+up lp=19071176 design=200.0,291.0 hit=3
+open px=413 py=-16 scale=1.000 canvas=416x752 panel=360x696 scroll=0 band=144..668 rows=clock@144+78,rings@256+96,status@352+68,disks@454+58,diskio@512+78,net@624+44
+down lp=6422718 design=190.0,98.0 hit=1
+up lp=6422718 design=190.0,98.0 hit=1
+down lp=10944712 design=200.0,167.0 hit=2
+up lp=10944712 design=200.0,167.0 hit=2
+open px=413 py=-16 scale=1.000 canvas=416x752 panel=360x696 scroll=0 band=144..668 rows=clock@144+78,rings@256+96,status@352+68,disks@454+58,diskio@512+78,net@624+44
+23:16:38 === DONE ===
