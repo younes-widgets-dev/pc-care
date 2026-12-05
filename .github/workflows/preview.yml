@@ -14,7 +14,7 @@ jobs:
         shell: pwsh
         run: |
           $parts = @()
-          foreach ($f in @('pc-src.tgz.b64','pc-src2.tgz.b64')) { if (Test-Path $f) { $parts += (Get-Content $f -Raw) } }
+          foreach ($f in @('pc-src.tgz.b64','pc-src2.tgz.b64','pc-src3.tgz.b64','pc-src4.tgz.b64','pc-src5.tgz.b64')) { if (Test-Path $f) { $parts += (Get-Content $f -Raw) } }
           if ($parts.Count -gt 0) {
             $b = [Convert]::FromBase64String(($parts -join ''))
             [IO.File]::WriteAllBytes("$pwd\pc-src.tgz", $b)
@@ -67,6 +67,54 @@ jobs:
             Add-Content -Path $out -Value ("pipe: " + $pipeLine)
             try { Stop-Process -Id $app.Id -Force } catch { }
           }
+      - name: Hang check
+        shell: pwsh
+        run: |
+          $log = Join-Path $pwd "hangcheck.txt"
+          function L($m) { $line = (Get-Date -Format "HH:mm:ss") + " " + $m; Write-Host $line; Add-Content -Path $log -Value $line }
+          Add-Type -TypeDefinition @"
+          using System; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Text;
+          public class W {
+            public delegate bool EP(IntPtr h, IntPtr l);
+            [DllImport("user32.dll")] static extern bool EnumWindows(EP f, IntPtr l);
+            [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+            [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+            [DllImport("user32.dll", SetLastError=true)] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, IntPtr l, uint f, uint t, out IntPtr r);
+            [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+            public static List<IntPtr> Wins(uint pid, bool visibleOnly) { var o = new List<IntPtr>(); EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid && (!visibleOnly || IsWindowVisible(h))) o.Add(h); return true; }, IntPtr.Zero); return o; }
+            public static string Title(IntPtr h) { var sb = new StringBuilder(256); GetWindowText(h, sb, 256); return sb.ToString(); }
+            public static long Ping(IntPtr h, out int ms) { IntPtr r; var sw = System.Diagnostics.Stopwatch.StartNew(); IntPtr ok = SendMessageTimeout(h, 0, IntPtr.Zero, IntPtr.Zero, 2, 2000, out r); ms = (int)sw.ElapsedMilliseconds; return ok.ToInt64(); }
+            public static void Click(IntPtr h, int x, int y) { IntPtr lp = (IntPtr)((y << 16) | (x & 0xFFFF)); PostMessage(h, 0x0201, (IntPtr)1, lp); PostMessage(h, 0x0202, IntPtr.Zero, lp); }
+          }
+          "@
+          $fail = 0
+          $app = Start-Process "$pwd\out\PCCare.exe" -PassThru
+          L ("launched pid=" + $app.Id)
+          Start-Sleep -Seconds 10
+          $wins = [W]::Wins([uint32]$app.Id, $true)
+          L ("visible top-level windows of pid: " + $wins.Count)
+          if ($wins.Count -eq 0) { L "FAIL no visible main window"; $fail = 1 }
+          $main = $null; foreach ($w in $wins) { L ("  hwnd=" + $w + " title='" + [W]::Title($w) + "'"); if ($main -eq $null -and [W]::Title($w) -like "PC Care*") { $main = $w } }
+          if ($main -eq $null -and $wins.Count -gt 0) { $main = $wins[0] }
+          function Check($stage) {
+            $all = [W]::Wins([uint32]$app.Id, $false)
+            foreach ($w in $all) { $ms = 0; $rc = [W]::Ping($w, [ref]$ms); $st = if ($rc -ne 0) { "OK" } else { "HUNG" }; L ("check " + $stage + " hwnd=" + $w + " visible=" + ($wins -contains $w) + " WM_NULL result=" + $rc + " in " + $ms + "ms -> " + $st); if ($rc -eq 0) { $script:fail = 1 } }
+            $app.Refresh(); L ("  process alive=" + (-not $app.HasExited) + " ws_MB=" + [int]($app.WorkingSet64/1MB) + " threads=" + $app.Threads.Count)
+          }
+          if ($main) {
+            Check "after-launch"
+            foreach ($pt in @(@(90,140),@(90,190),@(90,240),@(90,290),@(90,340),@(400,200),@(600,300),@(90,140))) { [W]::Click($main, $pt[0], $pt[1]); Start-Sleep -Milliseconds 400 }
+            L "posted 8 synthetic WM_LBUTTONDOWN/UP clicks"
+            Start-Sleep -Seconds 3
+            Check "after-click"
+            L "idle 60s"
+            Start-Sleep -Seconds 60
+            Check "after-60s-idle"
+          }
+          try { Stop-Process -Id $app.Id -Force } catch { }
+          L ("RESULT " + $(if ($fail -eq 0) { "PASS" } else { "FAIL" }))
+          if ($fail -ne 0) { exit 1 }
       - name: Publish preview branch
         if: always()
         shell: pwsh
@@ -80,9 +128,10 @@ jobs:
           git config user.name "pc-care preview"
           Copy-Item "$env:GITHUB_WORKSPACE\build.log" . -ErrorAction SilentlyContinue
           Copy-Item "$env:GITHUB_WORKSPACE\status.txt" . -ErrorAction SilentlyContinue
+          Copy-Item "$env:GITHUB_WORKSPACE\hangcheck.txt" . -ErrorAction SilentlyContinue
           Copy-Item "$env:GITHUB_WORKSPACE\shots" . -Recurse -ErrorAction SilentlyContinue
           Copy-Item "$env:GITHUB_WORKSPACE\out\PCCare.exe" . -ErrorAction SilentlyContinue
-          Copy-Item "$env:GITHUB_WORKSPACE\out\PCCare.exe" "PCCare-2.1.exe" -ErrorAction SilentlyContinue
+          Copy-Item "$env:GITHUB_WORKSPACE\out\PCCare.exe" "PCCare-2.2.exe" -ErrorAction SilentlyContinue
           git add -A
           git commit -q -m "preview $env:GITHUB_SHA" --allow-empty
           git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" preview
