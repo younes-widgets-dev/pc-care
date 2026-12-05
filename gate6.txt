@@ -882,3 +882,143 @@ Ping statistics for 1.1.1.1:
 22:45:52 config file C:\Users\runneradmin\AppData\Roaming\MagedDesk\MagedDesk\config.json 249
 22:45:52 file C:\Users\runneradmin\AppData\Roaming\MagedDesk\MagedDesk\config.json 249
 22:45:52 RESULT SUMMARY alive=False dot_found=True cpu_open=0.03 cpu_closed=0.03
+22:50:18 exe=D:\a\pc-care\pc-care\MagedDesk.exe size=5003776 md5=422C2C30ABBE9FEB57F03BC74B3D7B9E
+22:50:19 === STEP 1 EMPTY CONFIG LAUNCH ===
+22:50:19 wrote config bytes=53 content={"version":9,"settings":{"mode":"dark"},"items":[]}
+
+22:50:20 empty config: dot placed=True alive=True after 1s rect=761,724,785,748
+22:50:20 config after launch bytes=53
+22:50:22 EMPTY CONFIG: panel opens=True rect=413,-16,829,736
+22:50:23 shot 01b-empty-config-panel.png 416x752
+22:50:25 === STEP 1b RECOVER WITH A DEFAULT CONFIG ===
+22:50:27 recover: dot=761,724,785,748 alive=True after 1s
+22:50:35 === STEP 1 launch ===
+22:50:35 hwnd=197002 class='MDDot' title='MDDot' visible=True rect=761,724,785,748
+hwnd=196984 class='MDNotice' title='MDNotice' visible=False rect=0,0,10,10
+hwnd=196992 class='MDPanel' title='MDPanel' visible=False rect=0,0,10,10
+hwnd=262540 class='GDI+ Hook Window Class' title='GDI+ Window (MagedDesk.exe)' visible=False rect=0,0,1,1
+hwnd=262544 class='IME' title='Default IME' visible=False rect=0,0,0,0
+hwnd=328078 class='IME' title='Default IME' visible=False rect=0,0,0,0
+
+22:50:35 STAGE after-launch alive=True threads=11 handles=189 cpu_s=0.02 ws_mb=12 priv_mb=45.5 WM_NULL_dot=1/0ms WM_NULL_panel=1/0ms dotVisible=True panelVisible=False
+22:50:35 shot 01-desktop-after-launch.png 1024x768
+22:50:35 config exists=False path=C:\Users\runneradmin\AppData\Roaming\MagedDesk\MagedDesk\config.json
+22:50:35 dot centre=(773,736) screen=1024x768
+22:50:35 dotrect=761,724,785,748 crop dot-idle-circle.png 140x74x6
+22:50:36 printwindow idle-circle ok=True rect=761,724,785,748 size=24x24
+22:50:36 === STEP 2 click the dot, panel open ===
+22:50:36 panel painted after dot click ms=308
+22:50:37 panel hwnd=196992 visible=True rect=413,-16,829,736
+22:50:37 foreground=131588 panelStoleFocus=False
+22:50:37 STAGE after-dot-click alive=True threads=15 handles=333 cpu_s=0.55 ws_mb=27.2 priv_mb=55.1 WM_NULL_dot=1/0ms WM_NULL_panel=1/0ms dotVisible=True panelVisible=True
+22:50:37 shot 02-panel-crop.png 416x752
+22:50:37 shot 02-panel-top2x.png 416x330x2
+22:50:37 === STEP 2a CPU on the first frame after opening ===
+22:50:38 panel closed before first-frame test=False
+22:50:38 shot 02a-sys-first-frame.png 416x340x2
+22:50:41 shot 02b-sys-three-seconds.png 416x340x2
+22:50:41 === STEP 2b PING and NETWORK against live measurements ===
+22:50:46 shot 03-counters-top.png 416x330x2
+22:50:52 counter net rx_kbps=0.1 tx_kbps=0.1 (all adapters, 4 s window)
+22:50:53 counter net bytes_total_per_sec=0
+22:50:53 === STEP 2b2 NETWORK UNDER LOAD ===
+22:50:57 shot 03c-net-under-load.png 416x752
+22:50:57 counter net during load rx_kbps=19701.3 tx_kbps=91
+22:51:15 ping 1.1.1.1 raw:
+
+Pinging 1.1.1.1 with 32 bytes of data:
+Request timed out.
+Request timed out.
+Request timed out.
+Request timed out.
+
+Ping statistics for 1.1.1.1:
+    Packets: Sent = 4, Received = 0, Lost = 4 (100% loss),
+
+22:51:16 tcp 1.1.1.1:443 reachable=True
+22:51:16 tcp443 handshake_ms=7 connected=True
+22:51:17 counter cpu_pct=25.1
+22:51:17 counter ram_pct=17
+22:51:17 counter drive C free_gb=27
+22:51:17 counter drive D free_gb=219.9
+22:51:17 counter drive Temp free_gb=27
+22:51:17 shot 03b-counters-after.png 416x330x2
+22:51:17 === STEP 2c scroll cue: top vs bottom ===
+22:51:17 shot 03c-track-top.png 48x752x6
+22:51:18 shot 04-track-mid.png 48x752x6
+22:51:19 shot 05-panel-bottom-crop.png 416x752
+22:51:19 shot 05-track-bottom.png 48x752x6
+22:51:19 shot 05-bottom-fade.png 416x120x2
+22:51:19 === STEP 3 FOCUS TEST: notepad in front, open panel, click a widget ===
+22:51:20 panel visible after Esc=False
+22:51:25 notepad hwnd=262222 foreground before dot click=262222 isNotepad=True
+22:51:27 dot click attempt 1 panelVisible=True
+22:51:27 after opening the panel foreground=262222 stillNotepad=True panelVisible=True opened=True
+22:51:27 clicking widget at (621,360)
+22:51:29 after widget click foreground=0 stillNotepad=False panelVisible=True
+22:51:31 notepad edit text='before'
+22:51:31 shot 06-focus-test.png 1024x768
+22:51:31 === STEP 3b SEARCH BOX takes focus and filters ===
+22:51:32 after search click foreground=0 isPanel=False stillNotepad=False
+22:51:33 shot 06b-search-cl-crop.png 416x752
+22:51:34 panel visible for idle=True
+22:51:34 === STEP 3c ROW SWEEP: click every visible row, log what happens ===
+22:51:36 row y=134 noticeVisible=False noticeRect=0,0,10,10 panelVisible=True newProcs=
+22:51:36 shot 07-row-0.png 1024x768
+22:51:38 row y=183 noticeVisible=False noticeRect=0,0,10,10 panelVisible=True newProcs=
+22:51:38 shot 07-row-1.png 1024x768
+22:51:39 row y=232 noticeVisible=False noticeRect=0,0,10,10 panelVisible=True newProcs=
+22:51:39 shot 07-row-2.png 1024x768
+22:51:41 row y=281 noticeVisible=False noticeRect=0,0,10,10 panelVisible=True newProcs=
+22:51:41 shot 07-row-3.png 1024x768
+22:51:43 row y=330 noticeVisible=False noticeRect=0,0,10,10 panelVisible=True newProcs=
+22:51:43 shot 07-row-4.png 1024x768
+22:51:44 row y=379 noticeVisible=False noticeRect=0,0,10,10 panelVisible=True newProcs=
+22:51:44 shot 07-row-5.png 1024x768
+22:51:46 row y=428 noticeVisible=False noticeRect=0,0,10,10 panelVisible=True newProcs=
+22:51:46 shot 07-row-6.png 1024x768
+22:51:48 row y=477 noticeVisible=False noticeRect=0,0,10,10 panelVisible=True newProcs=
+22:51:48 shot 07-row-7.png 1024x768
+22:51:49 row y=526 noticeVisible=False noticeRect=0,0,10,10 panelVisible=True newProcs=
+22:51:50 shot 07-row-8.png 1024x768
+22:51:51 row y=575 noticeVisible=False noticeRect=0,0,10,10 panelVisible=True newProcs=
+22:51:51 shot 07-row-9.png 1024x768
+22:51:51 shot 07-row-sweep-end.png 416x752
+22:51:51 === STEP 4 HOVER the dot ===
+22:51:53 dotrect=761,724,785,748 crop dot-hover-before.png 140x74x6
+22:51:54 printwindow hover-before ok=True rect=761,724,785,748 size=24x24
+22:51:55 dotrect=761,724,785,748 crop dot-hover-on.png 140x74x6
+22:51:57 printwindow hover-on ok=True rect=761,724,785,748 size=24x24
+22:51:58 dotrect=761,724,785,748 crop dot-hover-after.png 140x74x6
+22:51:59 printwindow hover-after ok=True rect=761,724,785,748 size=24x24
+22:51:59 === STEP 5 IDLE with the panel open, 60 s ===
+22:53:01 idle-open cpu_pct=0 ws_mb=20.5 threads=13
+22:53:01 STAGE after-60s-open alive=True threads=13 handles=350 cpu_s=1.27 ws_mb=20.5 priv_mb=55.9 WM_NULL_dot=1/0ms WM_NULL_panel=1/0ms dotVisible=True panelVisible=False
+22:53:02 panel visible before closed idle=False
+22:54:02 idle-closed cpu_pct=0.03 ws_mb=14.9 threads=11
+22:54:02 STAGE after-60s-closed alive=True threads=11 handles=346 cpu_s=1.28 ws_mb=14.9 priv_mb=54.1 WM_NULL_dot=1/0ms WM_NULL_panel=1/0ms dotVisible=True panelVisible=False
+22:54:02 === STEP 6 DOT SHAPES ===
+22:54:03 seeded dotShape=circle onDisk=circle size=172
+22:54:04 shape circle placed=True alive=True after 1s
+22:54:04 dotrect=751,718,783,750 crop dot-shape-circle.png 140x80x6
+22:54:05 printwindow shape-circle ok=True rect=751,718,783,750 size=32x32
+22:54:06 seeded dotShape=rounded onDisk=rounded size=250
+22:54:07 shape rounded placed=True alive=True after 1s
+22:54:08 dotrect=751,718,783,750 crop dot-shape-rounded.png 140x80x6
+22:54:09 printwindow shape-rounded ok=True rect=751,718,783,750 size=32x32
+22:54:10 seeded dotShape=pill onDisk=pill size=247
+22:54:11 shape pill placed=True alive=True after 1s
+22:54:11 dotrect=751,718,783,750 crop dot-shape-pill.png 140x80x6
+22:54:12 printwindow shape-pill ok=True rect=751,718,783,750 size=32x32
+22:54:13 seeded dotShape=ring onDisk=ring size=247
+22:54:14 shape ring placed=True alive=True after 1s
+22:54:14 dotrect=751,718,783,750 crop dot-shape-ring.png 140x80x6
+22:54:15 printwindow shape-ring ok=True rect=751,718,783,750 size=32x32
+22:54:16 seeded dotShape=square onDisk=square size=249
+22:54:17 shape square placed=True alive=True after 1s
+22:54:17 dotrect=751,718,783,750 crop dot-shape-square.png 140x80x6
+22:54:19 printwindow shape-square ok=True rect=751,718,783,750 size=32x32
+22:54:19 === STEP 7 config on disk ===
+22:54:19 config file C:\Users\runneradmin\AppData\Roaming\MagedDesk\MagedDesk\config.json 249
+22:54:19 file C:\Users\runneradmin\AppData\Roaming\MagedDesk\MagedDesk\config.json 249
+22:54:19 RESULT SUMMARY alive=False dot_found=True cpu_open=0 cpu_closed=0.03
