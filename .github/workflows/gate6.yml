@@ -71,13 +71,6 @@ jobs:
             public static IntPtr Find(uint pid, string cls){ IntPtr res=IntPtr.Zero; EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p); if(p==pid && Cls(h)==cls){ res=h; return false; } return true; }, IntPtr.Zero); return res; }
             public static IntPtr FindVisible(uint pid, string cls){ IntPtr res=IntPtr.Zero; EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p); if(p==pid && Cls(h)==cls && IsWindowVisible(h)){ res=h; return false; } return true; }, IntPtr.Zero); return res; }
             [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
-            public static bool ShotWindow(IntPtr h, string path){
-              RECT r; if(!GetWindowRect(h,out r)) return false;
-              int w=r.R-r.L, ht=r.B-r.T; if(w<=0||ht<=0) return false;
-              var bmp=new System.Drawing.Bitmap(w,ht);
-              using(var g=System.Drawing.Graphics.FromImage(bmp)){ var hdc=g.GetHdc(); bool ok=PrintWindow(h,hdc,2); g.ReleaseHdc(hdc); if(!ok) return false; }
-              bmp.Save(path, System.Drawing.Imaging.ImageFormat.Png); bmp.Dispose(); return true;
-            }
             public static string EditText(IntPtr top){ IntPtr e=FindWindowEx(top,IntPtr.Zero,"Edit",null); if(e==IntPtr.Zero) e=FindWindowEx(top,IntPtr.Zero,"RichEditD2DPT",null); if(e==IntPtr.Zero) return "NO-EDIT-CHILD"; var sb=new StringBuilder(2048); SendMessageW(e,0x000D,(IntPtr)2048,sb); return sb.ToString(); }
           }
           "@
@@ -138,8 +131,17 @@ jobs:
           function DotWin($proc, $tag) {
             $d = [G]::Find($proc.Id, "MDDot")
             if ($d -eq [IntPtr]::Zero) { L ("FAIL " + $tag + ": MDDot not found"); return }
-            $ok = [G]::ShotWindow($d, "$pwd\shots\win-" + $tag + ".png")
-            L ("printwindow " + $tag + " ok=" + $ok + " rect=" + [G]::Rect($d))
+            $r = [G]::Rect($d) -split ','
+            if ($r.Count -lt 4) { L ("FAIL " + $tag + ": no rect"); return }
+            $w = [int]$r[2] - [int]$r[0]; $h = [int]$r[3] - [int]$r[1]
+            if ($w -le 0 -or $h -le 0) { L ("FAIL " + $tag + ": empty rect " + ($r -join ',')); return }
+            $b = New-Object Drawing.Bitmap $w, $h
+            $g = [Drawing.Graphics]::FromImage($b)
+            $hdc = $g.GetHdc()
+            $ok = [G]::PrintWindow($d, $hdc, 2)
+            $g.ReleaseHdc($hdc); $g.Dispose()
+            $b.Save("$pwd\shots\win-" + $tag + ".png"); $b.Dispose()
+            L ("printwindow " + $tag + " ok=" + $ok + " rect=" + ($r -join ',') + " size=" + $w + "x" + $h)
           }
           function DotShot($proc, $tag) {
             $d = [G]::Find($proc.Id, "MDDot")
