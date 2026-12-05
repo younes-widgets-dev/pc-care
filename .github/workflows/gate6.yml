@@ -1,0 +1,208 @@
+name: gate6
+on:
+  push:
+    branches: [wip]
+    paths: ['g6/**', '.github/workflows/gate6.yml']
+permissions:
+  contents: write
+jobs:
+  gate6:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Assemble source zip
+        shell: pwsh
+        run: |
+          $parts = Get-ChildItem g6 -Filter 'src*.b64' | Sort-Object Name
+          $b64 = ($parts | ForEach-Object { (Get-Content $_.FullName -Raw).Trim() }) -join ''
+          [IO.File]::WriteAllBytes("$pwd\src.zip", [Convert]::FromBase64String($b64))
+          Write-Host ("parts=" + ($parts.Name -join ',') + " zip=" + (Get-Item src.zip).Length + " md5=" + (Get-FileHash src.zip -Algorithm MD5).Hash)
+          Expand-Archive src.zip -DestinationPath src -Force
+          Get-ChildItem src -Recurse -File | Select-Object -First 6 | ForEach-Object { Write-Host ("file " + $_.FullName.Substring($pwd.Path.Length)) }
+
+      - name: Go build on the runner
+        shell: pwsh
+        run: |
+          go version
+          Set-Location src\dotpanel
+          Get-Content go.mod
+          $env:CGO_ENABLED = "0"
+          go build -trimpath -ldflags "-H=windowsgui" -o "$pwd\..\..\MagedDesk.exe" .
+          if ($LASTEXITCODE -ne 0) { Write-Host "GO BUILD FAILED exit=$LASTEXITCODE"; exit 1 }
+          $f = Get-Item "$pwd\..\..\MagedDesk.exe"
+          Write-Host ("BUILT size=" + $f.Length + " md5=" + (Get-FileHash $f.FullName -Algorithm MD5).Hash)
+
+      - name: Gate harness
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $log = Join-Path $pwd "gate6.txt"
+          function L($m) { $line = (Get-Date -Format "HH:mm:ss") + " " + $m; Write-Host $line; Add-Content -Path $log -Value $line }
+          Add-Type -AssemblyName System.Drawing, System.Windows.Forms
+          Add-Type -TypeDefinition @"
+          using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
+          public class G {
+            public delegate bool EP(IntPtr h, IntPtr l);
+            [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L,T,R,B; }
+            [DllImport("user32.dll")] static extern bool EnumWindows(EP f, IntPtr l);
+            [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+            [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindowW(string c, string t);
+            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+            [DllImport("user32.dll", SetLastError=true)] public static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, IntPtr l, uint f, uint t, out IntPtr r);
+            [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+            [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+            [DllImport("user32.dll")] public static extern void mouse_event(uint f, int dx, int dy, uint d, IntPtr e);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string c, string t);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr SendMessageW(IntPtr h, uint m, IntPtr w, StringBuilder l);
+            public static string Cls(IntPtr h){ var c=new StringBuilder(256); GetClassName(h,c,256); return c.ToString(); }
+            public static string Txt(IntPtr h){ var t=new StringBuilder(256); GetWindowText(h,t,256); return t.ToString(); }
+            public static string Rect(IntPtr h){ RECT r; if(!GetWindowRect(h,out r)) return "norect"; return r.L+","+r.T+","+r.R+","+r.B; }
+            public static int Ping(IntPtr h, out int ms){ IntPtr r; var sw=System.Diagnostics.Stopwatch.StartNew(); IntPtr ok=SendMessageTimeout(h,0,IntPtr.Zero,IntPtr.Zero,2,3000,out r); ms=(int)sw.ElapsedMilliseconds; return ok.ToInt32(); }
+            public static void Click(int x,int y){ SetCursorPos(x,y); System.Threading.Thread.Sleep(150); mouse_event(0x0002,0,0,0,IntPtr.Zero); System.Threading.Thread.Sleep(80); mouse_event(0x0004,0,0,0,IntPtr.Zero); }
+            public static string All(uint pid){ var sb=new StringBuilder(); EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p); if(p==pid) sb.Append("hwnd="+h+" class='"+Cls(h)+"' title='"+Txt(h)+"' visible="+IsWindowVisible(h)+" rect="+Rect(h)+"\n"); return true; }, IntPtr.Zero); return sb.ToString(); }
+            public static string EditText(IntPtr top){ IntPtr e=FindWindowEx(top,IntPtr.Zero,"Edit",null); if(e==IntPtr.Zero) e=FindWindowEx(top,IntPtr.Zero,"RichEditD2DPT",null); if(e==IntPtr.Zero) return "NO-EDIT-CHILD"; var sb=new StringBuilder(2048); SendMessageW(e,0x000D,(IntPtr)2048,sb); return sb.ToString(); }
+          }
+          "@
+          New-Item shots -ItemType Directory -Force | Out-Null
+          function Snap($n) {
+            $vs = [Windows.Forms.SystemInformation]::VirtualScreen
+            $b = New-Object Drawing.Bitmap $vs.Width, $vs.Height
+            $g = [Drawing.Graphics]::FromImage($b)
+            $g.CopyFromScreen($vs.X, $vs.Y, 0, 0, $b.Size)
+            $b.Save("$pwd\shots\$n.png"); $g.Dispose(); $b.Dispose()
+            return "$n.png $($vs.Width)x$($vs.Height)"
+          }
+          function Crop($src, $name, $x, $y, $w, $h) {
+            $b = [Drawing.Bitmap]::FromFile("$pwd\shots\$src")
+            $r = New-Object Drawing.Rectangle $x, $y, $w, $h
+            $c = $b.Clone($r, $b.PixelFormat); $c.Save("$pwd\shots\$name"); $b.Dispose(); $c.Dispose()
+            return "$name"
+          }
+          function Stage($label, $proc) {
+            $proc.Refresh()
+            $ms = 0
+            $dot = [G]::FindWindowW("MDDot", $null)
+            $panel = [G]::FindWindowW("MDPanel", $null)
+            $okDot = if ($dot -ne [IntPtr]::Zero) { [G]::Ping($dot, [ref]$ms) } else { -1 }
+            $ms2 = 0
+            $okPanel = if ($panel -ne [IntPtr]::Zero) { [G]::Ping($panel, [ref]$ms2) } else { -1 }
+            L ("STAGE $label alive=$(-not $proc.HasExited) threads=$($proc.Threads.Count) handles=$($proc.HandleCount) cpu_s=$([math]::Round($proc.TotalProcessorTime.TotalSeconds,2)) ws_mb=$([math]::Round($proc.WorkingSet64/1MB,1)) priv_mb=$([math]::Round($proc.PrivateMemorySize64/1MB,1)) WM_NULL_dot=$okDot/${ms}ms WM_NULL_panel=$okPanel/${ms2}ms dotVisible=$([G]::IsWindowVisible($dot)) panelVisible=$([G]::IsWindowVisible($panel))")
+          }
+          function CpuOver($proc, $seconds) {
+            $proc.Refresh(); $c0 = $proc.TotalProcessorTime.TotalMilliseconds
+            Start-Sleep -Seconds $seconds
+            $proc.Refresh(); $c1 = $proc.TotalProcessorTime.TotalMilliseconds
+            $pct = [math]::Round(($c1 - $c0) / ($seconds * 1000) * 100, 2)
+            return $pct
+          }
+
+          $exe = "$pwd\MagedDesk.exe"
+          L ("exe=" + $exe + " size=" + (Get-Item $exe).Length + " md5=" + (Get-FileHash $exe -Algorithm MD5).Hash)
+          Get-Process MagedDesk -ErrorAction SilentlyContinue | Stop-Process -Force
+          Remove-Item "$env:APPDATA\MagedDesk" -Recurse -Force -ErrorAction SilentlyContinue
+          Start-Sleep 1
+
+          $p = Start-Process $exe -PassThru
+          Start-Sleep -Seconds 8
+          L ("=== STEP 1 launch ===")
+          L ([G]::All($p.Id))
+          Stage "after-launch" $p
+          L ("shot " + (Snap "01-desktop-after-launch"))
+          $dot = [G]::FindWindowW("MDDot", $null)
+          L ("dot hwnd=" + $dot + " rect=" + [G]::Rect($dot))
+          if ($dot -ne [IntPtr]::Zero) {
+            $r = [G]::Rect($dot) -split ','
+            $dx = ([int]$r[0] + [int]$r[2]) / 2; $dy = ([int]$r[1] + [int]$r[3]) / 2
+            L ("dot centre=(" + $dx + "," + $dy + ") screen=" + [Windows.Forms.SystemInformation]::VirtualScreen.Width + "x" + [Windows.Forms.SystemInformation]::VirtualScreen.Height)
+            L ("shot " + (Crop "01-desktop-after-launch.png" "01-taskbar-dot.png" ([math]::Max(0,[int]$r[2]-120)) ([math]::Max(0,[int]$r[1]-20)) 260 60))
+          } else { L "FAIL step1: MDDot window not found" }
+
+          L ("=== STEP 2 click the dot ===")
+          [G]::Click($dx, $dy)
+          Start-Sleep -Seconds 2
+          $panel = [G]::FindWindowW("MDPanel", $null)
+          L ("panel hwnd=" + $panel + " visible=" + [G]::IsWindowVisible($panel) + " rect=" + [G]::Rect($panel))
+          Stage "after-dot-click" $p
+          L ("shot " + (Snap "02-panel-open"))
+          if ($panel -ne [IntPtr]::Zero) {
+            $pr = [G]::Rect($panel) -split ','
+            L ("panel centre=(" + (([int]$pr[0] + [int]$pr[2]) / 2) + "," + (([int]$pr[1] + [int]$pr[3]) / 2) + ")")
+            L ("shot " + (Crop "02-panel-open.png" "02-panel-crop.png" ([int]$pr[0]) ([int]$pr[1]) ([int]$pr[2]-[int]$pr[0]) ([int]$pr[3]-[int]$pr[1])))
+          } else { L "FAIL step2: MDPanel window not found after clicking the dot" }
+
+          L ("=== STEP 7a idle 60 s with the panel open ===")
+          $cpuOpen = CpuOver $p 60
+          $p.Refresh()
+          L ("idle-open cpu_pct=$cpuOpen ws_mb=$([math]::Round($p.WorkingSet64/1MB,1)) threads=$($p.Threads.Count)")
+          Stage "after-60s-open" $p
+
+          L ("=== STEP 8 focus test ===")
+          $np = Start-Process notepad -PassThru
+          Start-Sleep -Seconds 3
+          [void][G]::SetForegroundWindow($np.MainWindowHandle)
+          Start-Sleep -Seconds 1
+          $fg0 = [G]::GetForegroundWindow()
+          if ($panel -ne [IntPtr]::Zero) {
+            $pr = [G]::Rect($panel) -split ','
+            [G]::Click((([int]$pr[0] + [int]$pr[2]) / 2), (([int]$pr[1] + [int]$pr[3]) / 2))
+            Start-Sleep -Seconds 1
+          }
+          $fg1 = [G]::GetForegroundWindow()
+          L ("focus notepad=" + $np.MainWindowHandle + " before=" + $fg0 + " after=" + $fg1 + " stillNotepad=" + ($fg1 -eq $np.MainWindowHandle))
+          [Windows.Forms.SendKeys]::SendWait("gate6 typing test")
+          Start-Sleep -Seconds 1
+          L ("notepad edit text='" + [G]::EditText($np.MainWindowHandle) + "'")
+          L ("shot " + (Snap "08-focus-test"))
+          Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force
+
+          L ("=== STEP 9 panel closed: idle 60 s ===")
+          if ($dot -ne [IntPtr]::Zero) { [G]::Click($dx, $dy); Start-Sleep -Seconds 2 }
+          $panelNow = [G]::FindWindowW("MDPanel", $null)
+          L ("panel visible after second dot click=" + [G]::IsWindowVisible($panelNow))
+          $cpuClosed = CpuOver $p 60
+          $p.Refresh()
+          L ("idle-closed cpu_pct=$cpuClosed ws_mb=$([math]::Round($p.WorkingSet64/1MB,1)) threads=$($p.Threads.Count)")
+          Stage "after-60s-closed" $p
+
+          L ("=== config on disk ===")
+          $cfg = "$env:APPDATA\MagedDesk"
+          if (Test-Path $cfg) { Get-ChildItem $cfg -Recurse -File | ForEach-Object { L ("file " + $_.FullName + " " + $_.Length) } } else { L "no %APPDATA%\MagedDesk folder" }
+
+          $p.Refresh()
+          L ("RESULT SUMMARY launch_alive=" + (-not $p.HasExited) + " dot_found=" + ($dot -ne [IntPtr]::Zero) + " panel_found=" + ($panel -ne [IntPtr]::Zero) + " cpu_open=" + $cpuOpen + " cpu_closed=" + $cpuClosed)
+          exit 0
+
+      - name: Selftest renders
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $d = "$pwd\selftest"
+          New-Item $d -ItemType Directory -Force | Out-Null
+          $env:MD_ADDAPP = "$env:SystemRoot\system32\notepad.exe"
+          $p = Start-Process "$pwd\MagedDesk.exe" -ArgumentList "--selftest",$d -PassThru
+          if (-not $p.WaitForExit(180000)) { Write-Host "selftest TIMEOUT"; $p | Stop-Process -Force }
+          Get-ChildItem $d -Recurse -File | ForEach-Object { Write-Host ("selftest " + $_.Name + " " + $_.Length) }
+          if (Test-Path "$d\log.txt") { Get-Content "$d\log.txt" | ForEach-Object { Write-Host ("selftest> " + $_) } }
+
+      - name: Commit results
+        shell: pwsh
+        run: |
+          git config user.email "gate@local"; git config user.name "gate"
+          git add -f gate6.txt shots selftest 2>$null
+          git commit -m "gate6 results" 2>$null
+          if ($LASTEXITCODE -eq 0) { git push } else { Write-Host "nothing to commit" }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gate6
+          path: |
+            gate6.txt
+            shots/*.png
+            selftest/*.png
+            selftest/log.txt
