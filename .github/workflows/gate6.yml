@@ -177,6 +177,15 @@ jobs:
           $pr = [G]::Rect($panel) -split ','
           L ("shot " + (Crop $s02 "02-panel-crop.png" ([int]$pr[0]) ([int]$pr[1]) ([int]$pr[2]-[int]$pr[0]) ([int]$pr[3]-[int]$pr[1])))
           L ("shot " + (Zoom $s02 "02-panel-top2x.png" ([int]$pr[0]) ([int]$pr[1]) ([int]$pr[2]-[int]$pr[0]) 330 2))
+          L ("=== STEP 2a CPU on the first frame after opening ===")
+          [Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep -Milliseconds 900
+          L ("panel closed before first-frame test=" + (-not [G]::IsWindowVisible($panel)))
+          [G]::Click($dx, $dy); Start-Sleep -Milliseconds 350
+          $s02a = (Snap "02a-first-frame").Split(' ')[0]
+          L ("shot " + (Zoom $s02a "02a-sys-first-frame.png" ([int]$pr[0]) ([int]$pr[1]) ([int]$pr[2]-[int]$pr[0]) 340 2))
+          Start-Sleep -Seconds 3
+          $s02b = (Snap "02b-first-frame-late").Split(' ')[0]
+          L ("shot " + (Zoom $s02b "02b-sys-three-seconds.png" ([int]$pr[0]) ([int]$pr[1]) ([int]$pr[2]-[int]$pr[0]) 340 2))
 
           L ("=== STEP 2b PING and NETWORK against live measurements ===")
           Start-Sleep -Seconds 5
@@ -205,6 +214,8 @@ jobs:
           L ("ping 1.1.1.1 raw:`n" + $po)
           $tc = Test-NetConnection -ComputerName 1.1.1.1 -Port 443 -InformationLevel Quiet -WarningAction SilentlyContinue
           L ("tcp 1.1.1.1:443 reachable=" + $tc)
+          $sw = [Diagnostics.Stopwatch]::StartNew()
+          try { $tcl = New-Object Net.Sockets.TcpClient; $tcl.Connect("1.1.1.1", 443); $sw.Stop(); L ("tcp443 handshake_ms=" + $sw.ElapsedMilliseconds + " connected=" + $tcl.Connected); $tcl.Close() } catch { $sw.Stop(); L ("tcp443 failed after " + $sw.ElapsedMilliseconds + "ms: " + $_.Exception.Message) }
           try { $c = (Get-Counter '\Processor(_Total)\% Processor Time' -SampleInterval 1 -MaxSamples 1).CounterSamples[0].CookedValue; L ("counter cpu_pct=" + [math]::Round($c,1)) } catch { L "counter cpu FAILED" }
           try { $os = Get-CimInstance Win32_OperatingSystem; L ("counter ram_pct=" + [math]::Round((1 - $os.FreePhysicalMemory / $os.TotalVisibleMemorySize) * 100, 0)) } catch { L "counter ram FAILED" }
           try { Get-PSDrive -PSProvider FileSystem | ForEach-Object { if ($_.Used -ne $null) { L ("counter drive " + $_.Name + " free_gb=" + [math]::Round($_.Free/1GB,1)) } } } catch { L "counter drives FAILED" }
