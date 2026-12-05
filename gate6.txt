@@ -1,0 +1,31 @@
+20:55:38 exe=D:\a\pc-care\pc-care\MagedDesk.exe size=4822528 md5=61E91E93B4482F2802F38E2994F5AC2D
+20:55:47 === STEP 1 launch ===
+20:55:47 hwnd=197130 class='MDDot' title='MDDot' visible=True rect=777,736,793,752
+hwnd=131598 class='MDNotice' title='MDNotice' visible=False rect=0,0,10,10
+hwnd=131596 class='MDPanel' title='MDPanel' visible=False rect=0,0,10,10
+hwnd=262306 class='GDI+ Hook Window Class' title='GDI+ Window (MagedDesk.exe)' visible=False rect=0,0,1,1
+hwnd=197128 class='IME' title='Default IME' visible=False rect=0,0,0,0
+hwnd=524304 class='IME' title='Default IME' visible=False rect=0,0,0,0
+
+20:55:47 STAGE after-launch alive=True threads=11 handles=201 cpu_s=0.02 ws_mb=13.4 priv_mb=45.7 WM_NULL_dot=-1/0ms WM_NULL_panel=-1/0ms dotVisible=False panelVisible=False
+20:55:48 shot 01-desktop-after-launch.png 1024x768
+20:55:48 dot hwnd=0 rect=norect
+20:55:48 FAIL step1: MDDot window not found
+20:55:48 === STEP 2 click the dot ===
+20:55:50 panel hwnd=0 visible=False rect=norect
+20:55:50 STAGE after-dot-click alive=True threads=11 handles=201 cpu_s=0.02 ws_mb=13.4 priv_mb=45.7 WM_NULL_dot=-1/0ms WM_NULL_panel=-1/0ms dotVisible=False panelVisible=False
+20:55:50 shot 02-panel-open.png 1024x768
+20:55:50 FAIL step2: MDPanel window not found after clicking the dot
+20:55:50 === STEP 7a idle 60 s with the panel open ===
+20:56:50 idle-open cpu_pct=0 ws_mb=13.4 threads=10
+20:56:50 STAGE after-60s-open alive=True threads=10 handles=201 cpu_s=0.02 ws_mb=13.4 priv_mb=45.6 WM_NULL_dot=-1/0ms WM_NULL_panel=-1/0ms dotVisible=False panelVisible=False
+20:56:50 === STEP 8 focus test ===
+20:56:54 focus notepad=131448 before=131448 after=131448 stillNotepad=True
+20:56:56 notepad edit text='gate6 typing test'
+20:56:56 shot 08-focus-test.png 1024x768
+20:56:56 === STEP 9 panel closed: idle 60 s ===
+20:56:56 panel visible after second dot click=False
+20:57:56 idle-closed cpu_pct=0.03 ws_mb=13.4 threads=8
+20:57:56 STAGE after-60s-closed alive=True threads=8 handles=201 cpu_s=0.03 ws_mb=13.4 priv_mb=45.6 WM_NULL_dot=-1/0ms WM_NULL_panel=-1/0ms dotVisible=False panelVisible=False
+20:57:56 === config on disk ===
+20:57:56 RESULT SUMMARY launch_alive=True dot_found=False panel_found=False cpu_open=0 cpu_closed=0.03
