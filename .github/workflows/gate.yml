@@ -110,9 +110,91 @@ jobs:
           }
           "@
           } catch { L ("Add-Type FAILED: " + $_.Exception.Message); exit 1 }
+          try { Add-Type -TypeDefinition @'
+          using System; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Text;
+          public class X {
+            public delegate bool EP(IntPtr h, IntPtr l);
+            [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
+            [StructLayout(LayoutKind.Sequential)] public struct PT { public int X, Y; }
+            [DllImport("user32.dll")] static extern bool EnumWindows(EP f, IntPtr l);
+            [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+            [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+            [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
+            [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(PT p);
+            [DllImport("user32.dll")] static extern int GetSystemMetrics(int i);
+            public static string Cls(IntPtr h) { var c = new StringBuilder(256); GetClassName(h, c, 256); return c.ToString(); }
+            public static string Txt(IntPtr h) { var t = new StringBuilder(256); GetWindowText(h, t, 256); return t.ToString(); }
+            public static string ClassAt(int x, int y) { PT p; p.X = x; p.Y = y; IntPtr h = WindowFromPoint(p); return h == IntPtr.Zero ? "none" : Cls(h); }
+            public static string AllTopWins(uint pid) {
+              var sb = new StringBuilder();
+              EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid) { RECT r; GetWindowRect(h, out r); sb.Append("hwnd=" + h + " pid=" + p + " class='" + Cls(h) + "' title='" + Txt(h) + "' visible=" + IsWindowVisible(h) + " rect=" + r.L + "," + r.T + "," + r.R + "," + r.B + "\n"); } return true; }, IntPtr.Zero);
+              return sb.ToString();
+            }
+            public static string ProgmanPoint() {
+              int sw = GetSystemMetrics(0), sh = GetSystemMetrics(1); int pm = 0, ot = 0; string first = "NONE"; string sample = "";
+              for (int y = 40; y < sh - 60; y += 40) { for (int x = 40; x < sw - 60; x += 40) {
+                PT p; p.X = x; p.Y = y; IntPtr h = WindowFromPoint(p); string c = h == IntPtr.Zero ? "none" : Cls(h);
+                if (c == "Progman") { pm++; if (first == "NONE") { first = x + "," + y; } } else { ot++; if (sample.Length < 200 && sample.IndexOf(c) < 0) { sample += c + " "; } }
+              } }
+              return "ProgmanPoints=" + pm + " otherPoints=" + ot + " firstProgmanPoint=" + first + " otherClassesSeen=" + sample;
+            }
+            public static int VisibleOfClass(uint pid, string cls) { int n = 0; EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid && IsWindowVisible(h) && Cls(h) == cls) { n++; } return true; }, IntPtr.Zero); return n; }
+          }
+          '@
+          } catch { L ("Add-Type-2 FAILED: " + $_.Exception.Message); exit 1 }
           $fail = 0
+          function NewWins($before, $after) {
+            $b = @{}; foreach ($ln in ($before -split "`n")) { if ($ln) { $b[($ln -split '\|')[0]] = 1 } }
+            $out = @(); foreach ($ln in ($after -split "`n")) { if ($ln -and -not $b.ContainsKey(($ln -split '\|')[0])) { $out += $ln } }
+            return $out
+          }
+          function SnapTo($path) { try { Add-Type -AssemblyName System.Drawing, System.Windows.Forms; $b = New-Object Drawing.Bitmap ([Windows.Forms.SystemInformation]::VirtualScreen.Width), ([Windows.Forms.SystemInformation]::VirtualScreen.Height); $g = [Drawing.Graphics]::FromImage($b); $g.CopyFromScreen(0,0,0,0,$b.Size); New-Item shots -ItemType Directory -Force | Out-Null; $b.Save($path); $g.Dispose(); $b.Dispose(); return $true } catch { L ("screenshot failed: " + $_.Exception.Message); return $false } }
+          function DiffPx($f1, $f2, $x, $y, $w, $h) {
+            try {
+              Add-Type -AssemblyName System.Drawing
+              $a = [Drawing.Bitmap]::FromFile($f1); $b = [Drawing.Bitmap]::FromFile($f2)
+              $n = 0; $d = 0
+              for ($yy = $y; $yy -lt ($y + $h); $yy += 6) { for ($xx = $x; $xx -lt ($x + $w); $xx += 6) { if ($xx -ge 0 -and $yy -ge 0 -and $xx -lt $a.Width -and $yy -lt $a.Height) { $n++; $p = $a.GetPixel($xx,$yy); $q = $b.GetPixel($xx,$yy); if (([math]::Abs($p.R-$q.R) + [math]::Abs($p.G-$q.G) + [math]::Abs($p.B-$q.B)) -gt 30) { $d++ } } } }
+              $a.Dispose(); $b.Dispose(); return ("" + $d + "/" + $n + " sampled px differ")
+            } catch { return ("diff failed: " + $_.Exception.Message) }
+          }
+          function Classify($newLines, $appPid) {
+            $own = 0; $exp = 0; $oth = 0
+            foreach ($n in $newLines) { $p = $n -split '\|'; $pid2 = $p[1]; $cls = $p[2]
+              $tag = "other"
+              if ($appPid -gt 0 -and $pid2 -eq [string]$appPid) { $own++; $tag = "MENUSTUDIO" }
+              elseif ($cls -eq '#32768' -or $cls -eq 'PopupWindowSiteBridge' -or $cls -eq 'XamlExplorerHostIslandWindow_WASDK' -or $cls -like '*PopupWindow*') { $exp++; $tag = "windows-menu" }
+              else { $oth++ }
+              L ("  NEW hwnd=" + $p[0] + " pid=" + $pid2 + " class=" + $cls + " title='" + $p[3] + "' rect=" + $p[4] + " => " + $tag)
+            }
+            return @($own, $exp, $oth)
+          }
+          function MenuTest($label, $x, $y, $appPid) {
+            L ("=== " + $label + " right-click at (" + $x + "," + $y + ") ===")
+            [void][W]::MoveAbs($x, $y)
+            $pre = "$pwd\shots\pre-$label.png"; [void](SnapTo $pre)
+            $before = [W]::Snap()
+            L ([W]::RightClickHere())
+            Start-Sleep -Seconds 2
+            $post = "$pwd\shots\$label.png"; [void](SnapTo $post)
+            $after = [W]::Snap()
+            $new = @(NewWins $before $after)
+            $c = Classify $new $appPid
+            $diff = DiffPx $pre $post ([math]::Max(0,$x-80)) ([math]::Max(0,$y-420)) 360 480
+            $verdict = "nothing appeared"
+            if ($c[0] -gt 0) { $verdict = "MENUSTUDIO opened its own window(s)" } elseif ($c[1] -gt 0) { $verdict = "normal Windows menu appeared (explorer-owned)" }
+            L ("VERDICT " + $label + ": appOwn=" + $c[0] + " windowsMenuWindows=" + $c[1] + " otherNew=" + $c[2] + " | screen " + $diff + " | " + $verdict)
+            L ([W]::Esc()); Start-Sleep -Seconds 1
+            return $verdict
+          }
           L ("exe md5 " + (Get-FileHash target.exe -Algorithm MD5).Hash + " size " + (Get-Item target.exe).Length)
-          $sw = [W]::Rect([IntPtr]::Zero)
+          $pmInfo = [X]::ProgmanPoint(); L ("PROGMAN SEARCH: " + $pmInfo)
+          $pm = "NONE"; if ($pmInfo -match 'firstProgmanPoint=([0-9]+,[0-9]+)') { $pm = $Matches[1] }
+          [void](MenuTest "0a-baseline-no-app" 620 690 0)
+          if ($pm -ne "NONE") { $pa = $pm -split ','; [void](MenuTest "0b-baseline-progman" ([int]$pa[0]) ([int]$pa[1]) 0) }
+          $t0 = Get-Date
           $app = Start-Process "$pwd\target.exe" -PassThru
           L ("launched pid=" + $app.Id)
           function Num { $app.Refresh(); if ($app.HasExited) { return "PROCESS EXITED code=" + $app.ExitCode }; return ("threads=" + $app.Threads.Count + " cpu_s=" + [math]::Round($app.TotalProcessorTime.TotalSeconds,3) + " ws_MB=" + [int]($app.WorkingSet64/1MB) + " responding=" + $app.Responding) }
@@ -123,11 +205,10 @@ jobs:
             L ("STAGE " + $stage + ": alive, top-level windows=" + $all.Count + " " + (Num))
             foreach ($w in $all) { $ms = 0; $rc = [W]::Ping($w, [ref]$ms); $st = if ($rc -ne 0) { "OK" } else { "HUNG" }; L ("  hwnd=" + $w + " class=" + [W]::Cls($w) + " visible=" + ([W]::Dump($w) -match 'IsWindowVisible=True') + " WM_NULL=" + $rc + " in " + $ms + "ms -> " + $st); if ($rc -eq 0) { $script:fail = 1 } }
           }
-          function Snap($name) { try { Add-Type -AssemblyName System.Drawing, System.Windows.Forms; $b = New-Object Drawing.Bitmap ([Windows.Forms.SystemInformation]::VirtualScreen.Width), ([Windows.Forms.SystemInformation]::VirtualScreen.Height); $g = [Drawing.Graphics]::FromImage($b); $g.CopyFromScreen(0,0,0,0,$b.Size); New-Item shots -ItemType Directory -Force | Out-Null; $b.Save("$pwd\shots\$name.png"); L ("screenshot " + $name) } catch { L ("screenshot failed: " + $_.Exception.Message) } }
           function MouseTest($label) {
             $ok = $true
             foreach ($pt in @(@(200,200),@(600,400))) { $r = [W]::MoveAbs($pt[0], $pt[1]); L ("  " + $label + " " + $r); if (-not [W]::CursorAt($pt[0], $pt[1])) { $ok = $false } }
-            if (-not $ok) { L "HARD FAIL: cursor did not follow SendInput while the hook is installed"; Snap "cursor-stuck"; try { Stop-Process -Id $app.Id -Force } catch { }; L "RESULT HARD FAIL cursor stopped responding"; exit 1 }
+            if (-not $ok) { L "HARD FAIL: cursor did not follow SendInput while the hook is installed"; [void](SnapTo "$pwd\shots\cursor-stuck.png"); try { Stop-Process -Id $app.Id -Force } catch { }; L "RESULT HARD FAIL cursor stopped responding"; exit 1 }
           }
           function NewWins($before, $after) {
             $b = @{}; foreach ($ln in ($before -split "`n")) { if ($ln) { $b[($ln -split '\|')[0]] = 1 } }
@@ -135,54 +216,46 @@ jobs:
             return $out
           }
           Start-Sleep -Seconds 10
+          [void](SnapTo "$pwd\shots\1-launch-tray.png")
+          L "screenshot 1-launch-tray"
           Sweep "1 after-launch(10s)"
+          L "=== 1b ALL windows of the app process (including invisible) ==="
+          foreach ($ln in ([X]::AllTopWins([uint32]$app.Id) -split "`n")) { if ($ln) { L ("  " + $ln) } }
+          L "=== 1c FILES newer than launch ==="
+          $dirs = @($pwd, (Join-Path $env:APPDATA 'MenuStudio'), (Join-Path $env:LOCALAPPDATA 'MenuStudio'))
+          $found = @()
+          foreach ($d in $dirs) { if (Test-Path $d) { foreach ($f in (Get-ChildItem $d -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $t0 })) { $found += $f; L ("  FILE " + $f.FullName + " " + $f.Length + "B " + $f.LastWriteTime.ToString("HH:mm:ss")) } } }
+          foreach ($d in @($env:APPDATA, $env:LOCALAPPDATA, $env:TEMP)) { if (Test-Path $d) { foreach ($f in (Get-ChildItem $d -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -gt $t0 })) { $found += $f; L ("  FILE " + $f.FullName + " " + $f.Length + "B " + $f.LastWriteTime.ToString("HH:mm:ss")) } } }
+          foreach ($f in (Get-ChildItem $env:APPDATA, $env:LOCALAPPDATA -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -like '*menu*' -or $_.Name -like '*studio*' })) { L ("  DIR-MATCH " + $f.FullName); foreach ($g in (Get-ChildItem $f.FullName -Recurse -File -ErrorAction SilentlyContinue)) { $found += $g; L ("    " + $g.FullName + " " + $g.Length + "B " + $g.LastWriteTime.ToString("HH:mm:ss")) } }
+          $flag = "NO-SETTINGS-FILE-FOUND"
+          foreach ($f in $found) { if ($f.Extension -in @('.ini','.json','.cfg','.config','.xml','.txt','.log','.settings')) { L ("  CONTENT " + $f.FullName); foreach ($ln in (Get-Content $f.FullName -ErrorAction SilentlyContinue | Select-Object -First 40)) { L ("    | " + $ln) } ; foreach ($ln in (Select-String -Path $f.FullName -Pattern 'enabl' -ErrorAction SilentlyContinue)) { if ($flag -eq "NO-SETTINGS-FILE-FOUND") { $flag = "" }; $flag += ($f.Name + ": " + $ln.Line.Trim() + " ; ") } } }
+          L ("=== REGISTRY HKCU Software matches ===")
+          foreach ($k in (Get-ChildItem 'HKCU:\Software' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -like '*menu*' -or $_.PSChildName -like '*studio*' })) { L ("  KEY " + $k.Name); foreach ($v in (Get-ItemProperty $k.PSPath -ErrorAction SilentlyContinue).PSObject.Properties) { L ("    " + $v.Name + " = " + $v.Value); if ($v.Name -match 'enabl') { if ($flag -eq "NO-SETTINGS-FILE-FOUND") { $flag = "" }; $flag += ($k.Name + " " + $v.Name + "=" + $v.Value + " ; ") } } }
+          L ("ENABLE FLAG: " + $flag)
           L "=== 2 MOUSE MOVES with the hook installed: 3 rounds, 10 s apart ==="
           foreach ($i in 1,2,3) { MouseTest ("round" + $i); if ($i -lt 3) { Start-Sleep -Seconds 10 } }
           L "round results: all three rounds landed"
-          L "=== 3 REAL right-click on the bare desktop ==="
-          [void][W]::MoveAbs(620, 690)
-          $before = [W]::Snap()
-          L ("visible top-level windows before click: " + (($before -split "`n") | Where-Object { $_ }).Count)
-          L ([W]::RightClickHere())
-          Start-Sleep -Seconds 2
-          $after = [W]::Snap()
-          Snap "right-click-1"
-          $new = NewWins $before $after
-          L ("NEW visible top-level windows after right-click: " + $new.Count + " (appPid=" + $app.Id + ")")
-          foreach ($n in $new) { $p = $n -split '\|'; L ("  NEW hwnd=" + $p[0] + " pid=" + $p[1] + " class=" + $p[2] + " title='" + $p[3] + "' rect=" + $p[4] + " owner=" + $(if ([int]$p[1] -eq $app.Id) { "MENUSTUDIO" } else { "other-process" })) }
-          $ownMenu = @($new | Where-Object { ($_ -split '\|')[1] -eq [string]$app.Id }).Count
-          $winMenu = @($new | Where-Object { ($_ -split '\|')[2] -eq '#32768' -and ($_ -split '\|')[1] -ne [string]$app.Id }).Count
-          L ("VERDICT right-click: appOwnWindowsOpened=" + $ownMenu + " windowsStyleMenu(#32768 from another pid)=" + $winMenu + $(if ($ownMenu -gt 0) { " => app's own menu" } elseif ($winMenu -gt 0) { " => normal Windows menu" } else { " => nothing appeared" }))
-          L ([W]::Esc()); Start-Sleep -Seconds 1
+          [void](MenuTest "3-right-click" 620 690 $app.Id)
+          if ($pm -ne "NONE") { $pa = $pm -split ','; [void](MenuTest "3b-right-click-progman" ([int]$pa[0]) ([int]$pa[1]) $app.Id) }
           Sweep "4 after-right-click"
           L "=== 5a 60 s idle with the hook still installed (before the kill route) ==="
           Start-Sleep -Seconds 60
           Sweep "5a after-60s-idle(hook installed)"
-          [void][W]::MoveAbs(620, 690)
           L "=== 5 kill route: real keyboard Ctrl+Alt+M ==="
           L ([W]::CtrlAltM())
           Start-Sleep -Seconds 3
           $app.Refresh()
           L ("after Ctrl+Alt+M: processExited=" + $app.HasExited + $(if (-not $app.HasExited) { " " + (Num) } else { " code=" + $app.ExitCode }))
-          [void][W]::MoveAbs(620, 690)
-          $before2 = [W]::Snap()
-          L ([W]::RightClickHere())
-          Start-Sleep -Seconds 2
-          $after2 = [W]::Snap()
-          Snap "right-click-2-after-kill"
-          $new2 = NewWins $before2 $after2
-          L ("NEW visible top-level windows after 2nd right-click: " + $new2.Count)
-          foreach ($n in $new2) { $p = $n -split '\|'; L ("  NEW hwnd=" + $p[0] + " pid=" + $p[1] + " class=" + $p[2] + " title='" + $p[3] + "' rect=" + $p[4] + " owner=" + $(if ([int]$p[1] -eq $app.Id) { "MENUSTUDIO" } else { "other-process" })) }
-          $own2 = @($new2 | Where-Object { ($_ -split '\|')[1] -eq [string]$app.Id }).Count
-          $win2 = @($new2 | Where-Object { ($_ -split '\|')[2] -eq '#32768' -and ($_ -split '\|')[1] -ne [string]$app.Id }).Count
-          L ("VERDICT right-click after kill route: appOwnWindowsOpened=" + $own2 + " windowsStyleMenu=" + $win2 + $(if ($win2 -gt 0 -and $own2 -eq 0) { " => normal Windows menu is back" } elseif ($own2 -gt 0) { " => app's menu still active" } else { " => nothing appeared" }))
-          L ([W]::Esc()); Start-Sleep -Seconds 1
+          [void](MenuTest "5-right-click-after-kill-route" 620 690 $app.Id)
           L "=== 6 final 60 s idle and sweep ==="
           Start-Sleep -Seconds 60
           Sweep "6 after-60s-idle(after kill route)"
           L ("final cursor test: " + [W]::MoveAbs(300, 300))
           try { Stop-Process -Id $app.Id -Force } catch { }
-          L ("RESULT wm_null=" + $(if ($fail -eq 0) { "PASS" } else { "FAIL" }) + " (read the VERDICT lines for right-click and kill route)")
+          Start-Sleep -Seconds 3
+          L "=== 7 CONTROL: app killed, right-click again ==="
+          [void](MenuTest "7-control-after-app-killed" 620 690 0)
+          L ("RESULT wm_null=" + $(if ($fail -eq 0) { "PASS" } else { "FAIL" }) + " (read the VERDICT and ENABLE FLAG lines)")
       - name: Publish
         if: always()
         shell: pwsh
