@@ -464,3 +464,109 @@ Ping statistics for 1.1.1.1:
 22:14:59 config exists=True path=C:\Users\runneradmin\AppData\Roaming\MagedDesk\MagedDesk\config.json
 22:14:59 config size=53
 22:14:59 FAIL step1: MDDot window not found
+22:16:20 exe=D:\a\pc-care\pc-care\MagedDesk.exe size=4857856 md5=245FB6C19E5810964FB7D9734B2266C6
+22:16:21 === STEP 1 EMPTY CONFIG LAUNCH ===
+22:16:21 wrote config bytes=53 content={"version":9,"settings":{"mode":"dark"},"items":[]}
+
+22:16:22 empty config: dot placed=True alive=True after 1s rect=761,724,785,748
+22:16:22 config after launch bytes=53
+22:16:22 === STEP 1 launch ===
+22:16:22 hwnd=196764 class='MDDot' title='MDDot' visible=True rect=761,724,785,748
+hwnd=524804 class='MDNotice' title='MDNotice' visible=False rect=0,0,10,10
+hwnd=131576 class='MDPanel' title='MDPanel' visible=False rect=0,0,10,10
+hwnd=262492 class='GDI+ Hook Window Class' title='GDI+ Window (MagedDesk.exe)' visible=False rect=0,0,1,1
+hwnd=458770 class='IME' title='Default IME' visible=False rect=0,0,0,0
+hwnd=197114 class='IME' title='Default IME' visible=False rect=0,0,0,0
+
+22:16:22 STAGE after-launch alive=True threads=11 handles=195 cpu_s=0.03 ws_mb=12.3 priv_mb=45.2 WM_NULL_dot=1/0ms WM_NULL_panel=1/0ms dotVisible=True panelVisible=False
+22:16:22 shot 01-desktop-after-launch.png 1024x768
+22:16:22 config exists=True path=C:\Users\runneradmin\AppData\Roaming\MagedDesk\MagedDesk\config.json
+22:16:22 config size=53
+22:16:23 dot centre=(773,736) screen=1024x768
+22:16:23 dotrect=761,724,785,748 crop dot-idle-circle.png 140x74x6
+22:16:23 === STEP 2 click the dot, panel open ===
+22:16:25 panel hwnd=131576 visible=False rect=0,0,10,10
+22:16:25 foreground=131436 panelStoleFocus=False
+22:16:25 STAGE after-dot-click alive=True threads=11 handles=196 cpu_s=0.05 ws_mb=12.6 priv_mb=45.5 WM_NULL_dot=1/0ms WM_NULL_panel=1/0ms dotVisible=True panelVisible=False
+22:16:25 shot 02-panel-crop.png 10x10
+22:16:25 shot 02-panel-top2x.png 10x330x2
+22:16:25 === STEP 2a CPU on the first frame after opening ===
+22:16:26 panel closed before first-frame test=True
+22:16:27 shot 02a-sys-first-frame.png 10x340x2
+22:16:30 shot 02b-sys-three-seconds.png 10x340x2
+22:16:30 === STEP 2b PING and NETWORK against live measurements ===
+22:16:35 shot 03-counters-top.png 10x330x2
+22:16:40 counter net rx_kbps=8 tx_kbps=1.6 (all adapters, 4 s window)
+22:16:42 counter net bytes_total_per_sec=0
+22:16:42 === STEP 2b2 NETWORK UNDER LOAD ===
+22:16:45 shot 03c-net-under-load.png 10x10
+22:16:45 counter net during load rx_kbps=19713.2 tx_kbps=61.6
+22:17:04 ping 1.1.1.1 raw:
+
+Pinging 1.1.1.1 with 32 bytes of data:
+Request timed out.
+Request timed out.
+Request timed out.
+Request timed out.
+
+Ping statistics for 1.1.1.1:
+    Packets: Sent = 4, Received = 0, Lost = 4 (100% loss),
+
+22:17:05 tcp 1.1.1.1:443 reachable=True
+22:17:05 tcp443 handshake_ms=8 connected=True
+22:17:06 counter cpu_pct=24.3
+22:17:06 counter ram_pct=18
+22:17:06 counter drive C free_gb=27
+22:17:06 counter drive D free_gb=219.9
+22:17:06 counter drive Temp free_gb=27
+22:17:06 shot 03b-counters-after.png 10x330x2
+22:17:06 === STEP 2c scroll cue: top vs bottom ===
+22:17:06 shot 03c-track-top.png 48x10x6
+22:17:07 shot 04-track-mid.png 48x10x6
+22:17:08 shot 05-panel-bottom-crop.png 10x10
+22:17:08 shot 05-track-bottom.png 48x10x6
+22:17:08 shot 05-bottom-fade.png 10x120x2
+22:17:08 === STEP 3 FOCUS TEST: notepad in front, open panel, click a widget ===
+22:17:09 panel visible after Esc=False
+22:17:13 notepad hwnd=131608 foreground before dot click=131608 isNotepad=True
+22:17:16 dot click attempt 1 panelVisible=False
+22:17:19 dot click attempt 2 panelVisible=False
+22:17:22 dot click attempt 3 panelVisible=False
+22:17:26 dot click attempt 4 panelVisible=False
+22:17:27 after opening the panel foreground=131608 stillNotepad=True panelVisible=False opened=False
+22:17:27 FAIL focus test: panel not visible after dot click
+22:17:28 notepad edit text='before AFTER-CLICK'
+22:17:28 shot 06-focus-test.png 1024x768
+22:17:28 === STEP 3b SEARCH BOX takes focus and filters ===
+22:17:28 FAIL search test: no panel rect
+22:17:30 panel visible for idle=False
+22:17:30 === STEP 4 HOVER the dot ===
+22:17:31 dotrect=761,724,785,748 crop dot-hover-before.png 140x74x6
+22:17:32 dotrect=761,724,785,748 crop dot-hover-on.png 140x74x6
+22:17:33 dotrect=761,724,785,748 crop dot-hover-after.png 140x74x6
+22:17:33 === STEP 5 IDLE with the panel open, 60 s ===
+22:18:35 idle-open cpu_pct=0.03 ws_mb=12.8 threads=10
+22:18:35 STAGE after-60s-open alive=True threads=10 handles=196 cpu_s=0.17 ws_mb=12.8 priv_mb=45.6 WM_NULL_dot=1/0ms WM_NULL_panel=1/0ms dotVisible=True panelVisible=False
+22:18:36 panel visible before closed idle=False
+22:19:37 idle-closed cpu_pct=0 ws_mb=12.8 threads=10
+22:19:37 STAGE after-60s-closed alive=True threads=10 handles=196 cpu_s=0.17 ws_mb=12.8 priv_mb=45.7 WM_NULL_dot=1/0ms WM_NULL_panel=1/0ms dotVisible=True panelVisible=False
+22:19:37 === STEP 6 DOT SHAPES ===
+22:19:38 seeded dotShape=circle onDisk=circle size=128
+22:19:39 shape circle placed=True alive=True after 1s
+22:19:39 dotrect=751,718,783,750 crop dot-shape-circle.png 140x80x6
+22:19:40 seeded dotShape=rounded onDisk=rounded size=129
+22:19:41 shape rounded placed=True alive=True after 1s
+22:19:41 dotrect=751,718,783,750 crop dot-shape-rounded.png 140x80x6
+22:19:42 seeded dotShape=pill onDisk=pill size=126
+22:19:43 shape pill placed=True alive=True after 1s
+22:19:43 dotrect=751,718,783,750 crop dot-shape-pill.png 140x80x6
+22:19:44 seeded dotShape=ring onDisk=ring size=126
+22:19:45 shape ring placed=True alive=True after 1s
+22:19:45 dotrect=751,718,783,750 crop dot-shape-ring.png 140x80x6
+22:19:46 seeded dotShape=square onDisk=square size=128
+22:19:47 shape square placed=True alive=True after 1s
+22:19:47 dotrect=751,718,783,750 crop dot-shape-square.png 140x80x6
+22:19:47 === STEP 7 config on disk ===
+22:19:47 config file C:\Users\runneradmin\AppData\Roaming\MagedDesk\MagedDesk\config.json 128
+22:19:47 file C:\Users\runneradmin\AppData\Roaming\MagedDesk\MagedDesk\config.json 128
+22:19:47 RESULT SUMMARY alive=False dot_found=True cpu_open=0.03 cpu_closed=0
