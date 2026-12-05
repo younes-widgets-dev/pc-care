@@ -1,0 +1,52 @@
+23:37:12 exe=D:\a\pc-care\pc-care\MagedDesk.exe size=5079552 md5=D2264F2413E649081E5DA81B3298DAB3
+23:37:12 === 0 APP RUNNING, then copy A, then copy B ===
+23:37:20 clipboard now=B-OTHER-TEXT-111 (the app has seen both copies)
+23:37:21 card rect=461,350,376,386
+23:37:22 card card-size.png 376x386
+23:37:22 === 1 CLIPBOARD ROW: scroll, open, three captures ===
+23:37:24 before click 461,350,376,386 card-scroll-before.png 376x386
+23:37:24 open t0 461,350,376,386 card-o-t0.png 376x386
+23:37:25 open t300 461,350,376,386 card-o-t300.png 376x386
+23:37:28 open t3000 461,350,376,386 card-o-t3000.png 376x386
+23:37:28 === 2 CLOSE THE SAME ROW: captures at 0 and 1 s ===
+23:37:28 close t0 461,350,376,386 card-c-t0.png 376x386
+23:37:29 close t1000 461,350,376,386 card-c-t1000.png 376x386
+23:37:29 clicklog:
+open px=461 py=350 scale=1.000 canvas=376x386 panel=320x330 scroll=0 band=144..292 rows=clock@144+78,rings@256+32
+23:37:29 === 3 CALENDAR ROW: open and close the same way ===
+23:37:36 calendar bottom view 461,350,376,386 card-cal-bottom.png 376x386
+23:37:36 cal open t0 461,350,376,386 card-cal-o0.png 376x386
+23:37:39 cal open t3000 461,350,376,386 card-cal-o3000.png 376x386
+23:37:39 cal close t0 461,350,376,386 card-cal-c0.png 376x386
+23:37:40 cal close t1000 461,350,376,386 card-cal-c1000.png 376x386
+23:37:40 clicklog:
+open px=461 py=350 scale=1.000 canvas=376x386 panel=320x330 scroll=0 band=144..292 rows=clock@144+78,rings@256+32
+open px=461 py=350 scale=1.000 canvas=376x386 panel=320x330 scroll=0 band=144..292 rows=clock@144+78,rings@256+32
+down lp=19660988 design=188.0,300.0 hit=-1
+up lp=19660988 design=188.0,300.0 hit=-1
+2026-12-05 23:37:36 miss lp=19660988 design=188.0,300.0 client=376x386 canvas=376x386 scale=1.000 hits=8 scroll=1426.0 band=144..292
+down lp=19660988 design=188.0,300.0 hit=-1
+up lp=19660988 design=188.0,300.0 hit=-1
+2026-12-05 23:37:39 miss lp=19660988 design=188.0,300.0 client=376x386 canvas=376x386 scale=1.000 hits=8 scroll=1426.0 band=144..292
+23:37:40 === 4 CLIPBOARD WRITE: click the entry holding A ===
+23:37:48 clipboard before=B-OTHER-TEXT-111
+23:37:51 clip filtered 461,436,376,300 card-clip-f.png 376x300
+23:37:53 clip after 461,350,376,386 card-clip-a.png 376x386
+23:37:53 clip clicklog:
+down lp=19660988 design=188.0,300.0 hit=-1
+up lp=19660988 design=188.0,300.0 hit=-1
+2026-12-05 23:37:39 miss lp=19660988 design=188.0,300.0 client=376x386 canvas=376x386 scale=1.000 hits=8 scroll=1426.0 band=144..292
+open px=461 py=350 scale=1.000 canvas=376x386 panel=320x330 scroll=0 band=144..292 rows=clock@144+78,rings@256+32
+down lp=6422718 design=190.0,98.0 hit=1
+up lp=6422718 design=190.0,98.0 hit=1
+down lp=10944712 design=200.0,167.0 hit=2
+up lp=10944712 design=200.0,167.0 hit=2
+23:37:53 clipboard list card-clip-list.png 376x386
+23:37:55 after clicking the SECOND entry clipboard=B-OTHER-TEXT-111
+23:37:55 clicklog:
+up lp=10944712 design=200.0,167.0 hit=2
+down lp=19267772 design=188.0,294.0 hit=-1
+up lp=19267772 design=188.0,294.0 hit=-1
+2026-12-05 23:37:53 miss lp=19267772 design=188.0,294.0 client=376x386 canvas=376x386 scale=1.000 hits=8 scroll=38.0 band=144..292
+23:37:56 after clicking the FIRST entry clipboard=B-OTHER-TEXT-111
+23:37:56 === DONE ===
