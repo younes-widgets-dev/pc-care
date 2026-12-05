@@ -13,11 +13,13 @@ jobs:
       - name: Unpack source
         shell: pwsh
         run: |
-          if (Test-Path pc-src.tgz.b64) {
-            $b = [Convert]::FromBase64String((Get-Content pc-src.tgz.b64 -Raw))
+          $parts = @()
+          foreach ($f in @('pc-src.tgz.b64','pc-src2.tgz.b64')) { if (Test-Path $f) { $parts += (Get-Content $f -Raw) } }
+          if ($parts.Count -gt 0) {
+            $b = [Convert]::FromBase64String(($parts -join ''))
             [IO.File]::WriteAllBytes("$pwd\pc-src.tgz", $b)
             tar -xzf pc-src.tgz
-            Write-Host "unpacked pc-src.tgz"
+            Write-Host ("unpacked from " + $parts.Count + " part(s)")
           } elseif (Test-Path pc-src.b64) {
             $b = [Convert]::FromBase64String((Get-Content pc-src.b64 -Raw))
             [IO.File]::WriteAllBytes("$pwd\pc-src.zip", $b)
