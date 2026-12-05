@@ -13,12 +13,15 @@ jobs:
       - name: Assemble exe
         shell: pwsh
         run: |
-          $parts = Get-ChildItem gate -Filter 'part*' | Sort-Object Name
-          $b64 = ($parts | ForEach-Object { (Get-Content $_.FullName -Raw).Trim() }) -join ''
+          $go = Get-Content gate\go.txt
+          $expMd5 = ($go[0] -split ' ')[0].ToUpper()
+          $names = (($go | Where-Object { $_ -like 'parts:*' }) -replace 'parts:','').Trim() -split '\s+'
+          if (-not $names) { $names = (Get-ChildItem gate -Filter 'part*' | Sort-Object Name).Name }
+          $b64 = ($names | ForEach-Object { (Get-Content (Join-Path gate $_) -Raw).Trim() }) -join ''
           [IO.File]::WriteAllBytes("$pwd\target.exe", [Convert]::FromBase64String($b64))
           $h = (Get-FileHash target.exe -Algorithm MD5).Hash
-          $exp = (Get-Content gate\go.txt -Raw).Trim()
-          Write-Host ("parts=" + $parts.Count + " size=" + (Get-Item target.exe).Length + " md5=" + $h + " go.txt says: " + $exp)
+          Write-Host ("parts=" + ($names -join ',') + " size=" + (Get-Item target.exe).Length + " md5=" + $h + " expected=" + $expMd5)
+          if ($h -ne $expMd5) { Write-Host "MD5 MISMATCH"; exit 1 }
       - name: Strict gate
         shell: pwsh
         run: |
@@ -89,7 +92,18 @@ jobs:
             [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string cls, string title);
             [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, StringBuilder l);
             public static string TypeKeys(ushort[] vks) { var l = new List<KINPUT>(); foreach (var v in vks) { var d = new KINPUT(); d.type = 1; d.vk = v; var u = new KINPUT(); u.type = 1; u.vk = v; u.flags = 2; l.Add(d); l.Add(u); } uint n = SendInput((uint)l.Count, l.ToArray(), Marshal.SizeOf(typeof(KINPUT))); return "keyboard SendInput_returned=" + n + "(of " + l.Count + ") sizeof(INPUT)=" + Marshal.SizeOf(typeof(KINPUT)) + " lasterr=" + Marshal.GetLastWin32Error(); }
+            public static string CtrlAltM() { var vk = new ushort[] { 0x11, 0x12, 0x4D }; var l = new List<KINPUT>(); foreach (var v in vk) { var d = new KINPUT(); d.type = 1; d.vk = v; l.Add(d); } for (int i = vk.Length - 1; i >= 0; i--) { var u = new KINPUT(); u.type = 1; u.vk = vk[i]; u.flags = 2; l.Add(u); } uint n = SendInput((uint)l.Count, l.ToArray(), Marshal.SizeOf(typeof(KINPUT))); return "Ctrl+Alt+M SendInput=" + n + "/" + l.Count + " lasterr=" + Marshal.GetLastWin32Error(); }
+            public static string Esc() { var l = new List<KINPUT>(); var d = new KINPUT(); d.type = 1; d.vk = 0x1B; var u = new KINPUT(); u.type = 1; u.vk = 0x1B; u.flags = 2; l.Add(d); l.Add(u); uint n = SendInput(2, l.ToArray(), Marshal.SizeOf(typeof(KINPUT))); return "Esc " + n; }
             public static string EditText(IntPtr np) { IntPtr e = FindWindowEx(np, IntPtr.Zero, "Edit", null); if (e == IntPtr.Zero) e = FindWindowEx(np, IntPtr.Zero, "RichEditD2DPT", null); if (e == IntPtr.Zero) return "EDIT-NOT-FOUND"; var sb = new StringBuilder(4096); SendMessage(e, 0x000D, (IntPtr)4096, sb); return "editHwnd=" + e + " text='" + sb.ToString() + "'"; }
+            [StructLayout(LayoutKind.Sequential)] public struct MINPUT { public uint type; public int padA; public int dx, dy; public uint data, flags, time; public IntPtr extra; }
+            [DllImport("user32.dll", SetLastError=true)] static extern uint SendInput(uint n, MINPUT[] i, int size);
+            [DllImport("user32.dll")] static extern bool GetCursorPos(out PT p);
+            [DllImport("user32.dll")] static extern int GetSystemMetrics(int i);
+            public static string MoveAbs(int x, int y) { int sw = GetSystemMetrics(0), sh = GetSystemMetrics(1); var a = new MINPUT[1]; a[0].type = 0; a[0].dx = (int)Math.Ceiling(x * 65535.0 / (sw - 1)); a[0].dy = (int)Math.Ceiling(y * 65535.0 / (sh - 1)); a[0].flags = 0x8001; uint n = SendInput(1, a, Marshal.SizeOf(typeof(MINPUT))); System.Threading.Thread.Sleep(400); PT p; GetCursorPos(out p); return "MoveTo(" + x + "," + y + ") SendInput=" + n + "/1 GetCursorPos=(" + p.X + "," + p.Y + ") landed=" + (Math.Abs(p.X - x) <= 2 && Math.Abs(p.Y - y) <= 2); }
+            public static bool CursorAt(int x, int y) { PT p; GetCursorPos(out p); return Math.Abs(p.X - x) <= 2 && Math.Abs(p.Y - y) <= 2; }
+            public static string RightClickHere() { PT p; GetCursorPos(out p); var a = new MINPUT[2]; a[0].type = 0; a[0].flags = 0x0008; a[1].type = 0; a[1].flags = 0x0010; uint n = SendInput(2, a, Marshal.SizeOf(typeof(MINPUT))); return "right-click at (" + p.X + "," + p.Y + ") SendInput=" + n + "/2 lasterr=" + Marshal.GetLastWin32Error() + " WindowFromPoint={" + HitAt(p.X, p.Y) + "}"; }
+            public static string Snap() { var sb = new StringBuilder(); EnumWindows((h, l) => { if (IsWindowVisible(h)) { RECT r = Rect(h); var t = new StringBuilder(128); GetWindowText(h, t, 128); sb.Append(h.ToInt64() + "|" + Pid(h) + "|" + Cls(h) + "|" + t + "|" + r.L + "," + r.T + "," + r.R + "," + r.B + "\n"); } return true; }, IntPtr.Zero); return sb.ToString(); }
+            public static string Keys(ushort[] downs) { var l = new List<MINPUT>(); foreach (var v in downs) { } return ""; }
             public static long Ping(IntPtr h, out int ms) { IntPtr r; var sw = System.Diagnostics.Stopwatch.StartNew(); IntPtr ok = SendMessageTimeout(h, 0, IntPtr.Zero, IntPtr.Zero, 2, 2000, out r); ms = (int)sw.ElapsedMilliseconds; return ok.ToInt64(); }
             public static string NcHit(IntPtr h) { RECT r = Rect(h); int x = (r.L + r.R) / 2, y = (r.T + r.B) / 2; IntPtr res; IntPtr ok = SendMessageTimeout(h, 0x84, IntPtr.Zero, (IntPtr)((y << 16) | (x & 0xFFFF)), 2, 2000, out res); return ok == IntPtr.Zero ? "no-answer" : res.ToInt64().ToString(); }
             public static string PostClick(IntPtr h) { RECT r = Rect(h); PT pt; pt.X = (r.L + r.R) / 2; pt.Y = (r.T + r.B) / 2; ScreenToClient(h, ref pt); IntPtr lp = (IntPtr)((pt.Y << 16) | (pt.X & 0xFFFF)); bool a = PostMessage(h, 0x0201, (IntPtr)1, lp); bool b = PostMessage(h, 0x0202, IntPtr.Zero, lp); return "client=(" + pt.X + "," + pt.Y + ") PostMessage down=" + a + " up=" + b; }
@@ -98,47 +112,77 @@ jobs:
           } catch { L ("Add-Type FAILED: " + $_.Exception.Message); exit 1 }
           $fail = 0
           L ("exe md5 " + (Get-FileHash target.exe -Algorithm MD5).Hash + " size " + (Get-Item target.exe).Length)
-          $env:DW_DIAG = "1"
+          $sw = [W]::Rect([IntPtr]::Zero)
           $app = Start-Process "$pwd\target.exe" -PassThru
           L ("launched pid=" + $app.Id)
-          function Num { $app.Refresh(); return ("threads=" + $app.Threads.Count + " cpu_s=" + [math]::Round($app.TotalProcessorTime.TotalSeconds,3) + " ws_MB=" + [int]($app.WorkingSet64/1MB) + " responding=" + $app.Responding) }
+          function Num { $app.Refresh(); if ($app.HasExited) { return "PROCESS EXITED code=" + $app.ExitCode }; return ("threads=" + $app.Threads.Count + " cpu_s=" + [math]::Round($app.TotalProcessorTime.TotalSeconds,3) + " ws_MB=" + [int]($app.WorkingSet64/1MB) + " responding=" + $app.Responding) }
+          function Sweep($stage) {
+            $app.Refresh()
+            if ($app.HasExited) { L ("STAGE " + $stage + ": PROCESS EXITED code=" + $app.ExitCode); return }
+            $all = [W]::Wins([uint32]$app.Id)
+            L ("STAGE " + $stage + ": alive, top-level windows=" + $all.Count + " " + (Num))
+            foreach ($w in $all) { $ms = 0; $rc = [W]::Ping($w, [ref]$ms); $st = if ($rc -ne 0) { "OK" } else { "HUNG" }; L ("  hwnd=" + $w + " class=" + [W]::Cls($w) + " visible=" + ([W]::Dump($w) -match 'IsWindowVisible=True') + " WM_NULL=" + $rc + " in " + $ms + "ms -> " + $st); if ($rc -eq 0) { $script:fail = 1 } }
+          }
+          function Snap($name) { try { Add-Type -AssemblyName System.Drawing, System.Windows.Forms; $b = New-Object Drawing.Bitmap ([Windows.Forms.SystemInformation]::VirtualScreen.Width), ([Windows.Forms.SystemInformation]::VirtualScreen.Height); $g = [Drawing.Graphics]::FromImage($b); $g.CopyFromScreen(0,0,0,0,$b.Size); New-Item shots -ItemType Directory -Force | Out-Null; $b.Save("$pwd\shots\$name.png"); L ("screenshot " + $name) } catch { L ("screenshot failed: " + $_.Exception.Message) } }
+          function MouseTest($label) {
+            $ok = $true
+            foreach ($pt in @(@(200,200),@(600,400))) { $r = [W]::MoveAbs($pt[0], $pt[1]); L ("  " + $label + " " + $r); if (-not [W]::CursorAt($pt[0], $pt[1])) { $ok = $false } }
+            if (-not $ok) { L "HARD FAIL: cursor did not follow SendInput while the hook is installed"; Snap "cursor-stuck"; try { Stop-Process -Id $app.Id -Force } catch { }; L "RESULT HARD FAIL cursor stopped responding"; exit 1 }
+          }
+          function NewWins($before, $after) {
+            $b = @{}; foreach ($ln in ($before -split "`n")) { if ($ln) { $b[($ln -split '\|')[0]] = 1 } }
+            $out = @(); foreach ($ln in ($after -split "`n")) { if ($ln -and -not $b.ContainsKey(($ln -split '\|')[0])) { $out += $ln } }
+            return $out
+          }
           Start-Sleep -Seconds 10
-          $all = [W]::Wins([uint32]$app.Id)
-          $sl = Join-Path $env:APPDATA "DesktopWidgets\style.log"
-          $clockLine = ""
-          if (Test-Path $sl) { Get-Content $sl | ForEach-Object { L ("STYLELOG " + $_); if ($_ -like "clock *") { $clockLine = $_ } } } else { L "STYLELOG missing" }
-          $clock = $null
-          if ($clockLine -match "rect=(\d+),(\d+),(\d+),(\d+)") { foreach ($w in $all) { $r = [W]::Rect($w); if ($r.L -eq [int]$Matches[1] -and $r.T -eq [int]$Matches[2] -and $r.R -eq [int]$Matches[3] -and $r.B -eq [int]$Matches[4] -and ([W]::Dump($w) -match "IsWindowVisible=True")) { $clock = $w } } }
-          if ($clock -eq $null) { L "FAIL clock widget window not found"; exit 1 }
-          L ("CLOCK " + [W]::Dump($clock))
-          $np = Start-Process notepad.exe -PassThru
-          Start-Sleep -Seconds 4
-          $npw = @([W]::Wins([uint32]$np.Id) | Where-Object { ([W]::Dump($_)) -match "IsWindowVisible=True" })
-          if ($npw.Count -eq 0) { $np2 = Get-Process notepad -ErrorAction SilentlyContinue | Select-Object -First 1; if ($np2) { $npw = @([W]::Wins([uint32]$np2.Id) | Where-Object { ([W]::Dump($_)) -match "IsWindowVisible=True" }) } }
-          if ($npw.Count -eq 0) { L "FAIL notepad window not found"; exit 1 }
-          $n = $npw[0]
-          L ("notepad " + [W]::FocusMove($n))
+          Sweep "1 after-launch(10s)"
+          L "=== 2 MOUSE MOVES with the hook installed: 3 rounds, 10 s apart ==="
+          foreach ($i in 1,2,3) { MouseTest ("round" + $i); if ($i -lt 3) { Start-Sleep -Seconds 10 } }
+          L "round results: all three rounds landed"
+          L "=== 3 REAL right-click on the bare desktop ==="
+          [void][W]::MoveAbs(620, 690)
+          $before = [W]::Snap()
+          L ("visible top-level windows before click: " + (($before -split "`n") | Where-Object { $_ }).Count)
+          L ([W]::RightClickHere())
           Start-Sleep -Seconds 2
-          L ("FOREGROUND BEFORE click: " + [W]::Fg() + " notepadHwnd=" + $n + " isNotepad=" + ([W]::FgH() -eq $n))
-          L ("notepad edit before: " + [W]::EditText($n))
-          L ("REALCLICK clock " + [W]::RealClick($clock))
+          $after = [W]::Snap()
+          Snap "right-click-1"
+          $new = NewWins $before $after
+          L ("NEW visible top-level windows after right-click: " + $new.Count + " (appPid=" + $app.Id + ")")
+          foreach ($n in $new) { $p = $n -split '\|'; L ("  NEW hwnd=" + $p[0] + " pid=" + $p[1] + " class=" + $p[2] + " title='" + $p[3] + "' rect=" + $p[4] + " owner=" + $(if ([int]$p[1] -eq $app.Id) { "MENUSTUDIO" } else { "other-process" })) }
+          $ownMenu = @($new | Where-Object { ($_ -split '\|')[1] -eq [string]$app.Id }).Count
+          $winMenu = @($new | Where-Object { ($_ -split '\|')[2] -eq '#32768' -and ($_ -split '\|')[1] -ne [string]$app.Id }).Count
+          L ("VERDICT right-click: appOwnWindowsOpened=" + $ownMenu + " windowsStyleMenu(#32768 from another pid)=" + $winMenu + $(if ($ownMenu -gt 0) { " => app's own menu" } elseif ($winMenu -gt 0) { " => normal Windows menu" } else { " => nothing appeared" }))
+          L ([W]::Esc()); Start-Sleep -Seconds 1
+          Sweep "4 after-right-click"
+          L "=== 5a 60 s idle with the hook still installed (before the kill route) ==="
+          Start-Sleep -Seconds 60
+          Sweep "5a after-60s-idle(hook installed)"
+          [void][W]::MoveAbs(620, 690)
+          L "=== 5 kill route: real keyboard Ctrl+Alt+M ==="
+          L ([W]::CtrlAltM())
+          Start-Sleep -Seconds 3
+          $app.Refresh()
+          L ("after Ctrl+Alt+M: processExited=" + $app.HasExited + $(if (-not $app.HasExited) { " " + (Num) } else { " code=" + $app.ExitCode }))
+          [void][W]::MoveAbs(620, 690)
+          $before2 = [W]::Snap()
+          L ([W]::RightClickHere())
           Start-Sleep -Seconds 2
-          $fgAfter = [W]::FgH()
-          L ("FOREGROUND 2s AFTER click: " + [W]::Fg() + " isNotepad=" + ($fgAfter -eq $n))
-          L ("TYPE " + [W]::TypeKeys(@(0x51, 0x5A)))
-          Start-Sleep -Seconds 1
-          $txt = [W]::EditText($n)
-          L ("notepad edit after typing QZ: " + $txt)
-          $typed = $txt -match "text='[^']*[qQ][zZ]"
-          $focusOk = ($fgAfter -eq $n)
-          L ("FOCUS-CHECK foregroundStillNotepad=" + $focusOk + " typingLandedInNotepad=" + $typed)
-          $allw = [W]::Wins([uint32]$app.Id)
-          L ("WM_NULL sweep over " + $allw.Count + " windows, " + (Num))
-          foreach ($w in $allw) { $ms = 0; $rc = [W]::Ping($w, [ref]$ms); $st = if ($rc -ne 0) { "OK" } else { "HUNG" }; L ("  hwnd=" + $w + " WM_NULL=" + $rc + " in " + $ms + "ms -> " + $st); if ($rc -eq 0) { $fail = 1 } }
-          try { Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force } catch { }
+          $after2 = [W]::Snap()
+          Snap "right-click-2-after-kill"
+          $new2 = NewWins $before2 $after2
+          L ("NEW visible top-level windows after 2nd right-click: " + $new2.Count)
+          foreach ($n in $new2) { $p = $n -split '\|'; L ("  NEW hwnd=" + $p[0] + " pid=" + $p[1] + " class=" + $p[2] + " title='" + $p[3] + "' rect=" + $p[4] + " owner=" + $(if ([int]$p[1] -eq $app.Id) { "MENUSTUDIO" } else { "other-process" })) }
+          $own2 = @($new2 | Where-Object { ($_ -split '\|')[1] -eq [string]$app.Id }).Count
+          $win2 = @($new2 | Where-Object { ($_ -split '\|')[2] -eq '#32768' -and ($_ -split '\|')[1] -ne [string]$app.Id }).Count
+          L ("VERDICT right-click after kill route: appOwnWindowsOpened=" + $own2 + " windowsStyleMenu=" + $win2 + $(if ($win2 -gt 0 -and $own2 -eq 0) { " => normal Windows menu is back" } elseif ($own2 -gt 0) { " => app's menu still active" } else { " => nothing appeared" }))
+          L ([W]::Esc()); Start-Sleep -Seconds 1
+          L "=== 6 final 60 s idle and sweep ==="
+          Start-Sleep -Seconds 60
+          Sweep "6 after-60s-idle(after kill route)"
+          L ("final cursor test: " + [W]::MoveAbs(300, 300))
           try { Stop-Process -Id $app.Id -Force } catch { }
-          L ("RESULT focus=" + $(if ($focusOk -and $typed) { "PASS" } else { "FAIL" }) + " wm_null=" + $(if ($fail -eq 0) { "PASS" } else { "FAIL" }))
-          if (-not ($focusOk -and $typed)) { exit 1 }
+          L ("RESULT wm_null=" + $(if ($fail -eq 0) { "PASS" } else { "FAIL" }) + " (read the VERDICT lines for right-click and kill route)")
       - name: Publish
         if: always()
         shell: pwsh
