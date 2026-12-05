@@ -1,0 +1,473 @@
+22:57:56 exe=D:\a\pc-care\pc-care\MagedDesk.exe size=5003776 md5=422C2C30ABBE9FEB57F03BC74B3D7B9E
+22:58:00 dot rect=761,724,785,748 centre=(773,736)
+22:58:00 === STEP A open the panel and scroll through it ===
+22:58:02 panel open x=413 y=-16 w=416 h=752
+22:58:02 scroll 0 card-0.png 416x752
+22:58:03 scroll 1 card-1.png 416x752
+22:58:03 scroll 2 card-2.png 416x752
+22:58:04 scroll 3 card-3.png 416x752
+22:58:04 scroll 4 card-4.png 416x752
+22:58:05 scroll 5 card-5.png 416x752
+22:58:05 scroll 6 card-6.png 416x752
+22:58:06 scroll 7 card-7.png 416x752
+22:58:06 scroll 8 card-8.png 416x752
+22:58:07 scroll bottom card-bottom.png 416x752
+22:58:08 scroll back to top card-top-again.png 416x752
+22:58:08 === STEP B click the search box and type ===
+22:58:08 after search click foreground=131444 panel=131444 isPanel=True
+22:58:10 search typed cl sig_before=274735492 sig_after=465580542 changed=True
+22:58:10 search foreground after typing=131444
+22:58:10 search full card-after-search.png 416x752
+22:58:10 === STEP C the M button ===
+22:58:12 after M click windows:
+hwnd=131618 class='MDDot' title='MDDot' visible=True rect=761,724,785,748
+hwnd=131444 class='MDPanel' title='MDPanel' visible=True rect=413,350,829,736
+hwnd=131452 class='MDNotice' title='MDNotice' visible=False rect=0,0,10,10
+hwnd=524414 class='GDI+ Hook Window Class' title='GDI+ Window (MagedDesk.exe)' visible=False rect=0,0,1,1
+hwnd=131648 class='MSCTFIME UI' title='MSCTFIME UI' visible=False rect=0,0,0,0
+hwnd=131454 class='IME' title='Default IME' visible=False rect=0,0,0,0
+hwnd=196784 class='IME' title='Default IME' visible=False rect=0,0,0,0
+
+22:58:12 after M card-after-M.png 416x752
+22:58:12 === STEP D drag the dot with a real press, move and release ===
+22:58:13 panel visible before drag=False
+22:58:15 drag before=761,724,785,748 after=821,682,845,706 moved=True
+22:58:15 panel visible after drag=False
+22:58:15 after drag desk-after-drag.png 1024x768
+22:58:15 config after drag {
+  "version": 14,
+  "settings": {
+    "dotShape": "circle",
+    "dotSize": 8,
+    "dotOpacity": 100,
+    "dotColor": "taskbar",
+    "dotGlow": 0,
+    "dotAnchor": "free",
+    "dotOffsetX": 0,
+    "dotOffsetY": 0,
+    "dotFreeX": 829,
+    "dotFreeY": 690,
+    "dotMonitor": 0,
+    "panelWidth": 360,
+    "panelMaxHeight": 0,
+    "panelRadius": 24,
+    "panelOpacity": 92,
+    "panelBlur": 28,
+    "panelBorder": 1,
+    "panelShadow": 60,
+    "rowHeight": 44,
+    "panelGap": 12,
+    "alignTo": "dot",
+    "title": "Maged's Desk",
+    "subtitle": "MBDESIGN Studio PC",
+    "mode": "auto",
+    "accent": "#3B82F6",
+    "textOnAccent": "auto",
+    "wallpaperGlow": false,
+    "openOn": "click",
+    "hotkey": "Ctrl+Alt+Space",
+    "animMs": 300,
+    "closeOutside": true,
+    "hideFullscreen": true,
+    "startWithWindows": true,
+    "heavyMB": 800,
+    "clipHistory": true,
+    "clipPersist": false,
+    "dotVisible": true,
+    "worldZone": "Asia/Tokyo",
+    "secondZone": "UTC",
+    "widgets": [
+      {
+        "id": "clock",
+        "h": 78,
+        "span": 1
+      },
+      {
+        "id": "rings",
+        "h": 96,
+        "span": 1
+      },
+      {
+        "id": "status",
+        "h": 68,
+        "span": 1
+      },
+      {
+        "id": "disks",
+        "h": 58,
+        "span": 1
+      },
+      {
+        "id": "diskio",
+        "h": 78,
+        "span": 1
+      },
+      {
+        "id": "net",
+        "h": 78,
+        "span": 1
+      },
+      {
+        "id": "sysinfo",
+        "h": 92,
+        "span": 1
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "c1c2132c5e64",
+      "type": "group",
+      "name": "Quick actions",
+      "icon": "",
+      "action": "",
+      "appKey": "",
+      "target": "",
+      "args": "",
+      "admin": false,
+      "window": "",
+      "showCount": false,
+      "closeAfter": false,
+      "hidden": false,
+      "collapsible": false,
+      "expanded": true,
+      "color": "",
+      "children": [
+        {
+          "id": "2b364ff6e1ca",
+          "type": "app",
+          "name": "PC Care",
+          "icon": "sparkle",
+          "action": "open",
+          "appKey": "pccare",
+          "target": "",
+          "args": "",
+          "admin": false,
+          "window": "",
+          "showCount": false,
+          "closeAfter": true,
+          "hidden": false,
+          "collapsible": false,
+          "expanded": false,
+          "color": ""
+        },
+        {
+          "id": "4a0c61515e33",
+          "type": "action",
+          "name": "Keyboard backlight",
+          "icon": "kbd",
+          "action": "backlight",
+          "appKey": "",
+          "target": "",
+          "args": "",
+          "admin": false,
+          "window": "",
+          "showCount": true,
+          "closeAfter": false,
+          "hidden": false,
+          "collapsible": false,
+          "expanded": false,
+          "color": ""
+        },
+        {
+          "id": "118b91c8940e",
+          "type": "action",
+          "name": "MenuStudio",
+          "icon": "menu",
+          "action": "menustudio",
+          "appKey": "",
+          "target": "",
+          "args": "",
+          "admin": false,
+          "window": "",
+          "showCount": false,
+          "closeAfter": false,
+          "hidden": false,
+          "collapsible": false,
+          "expanded": false,
+          "color": ""
+        },
+        {
+          "id": "c40496d62861",
+          "type": "action",
+          "name": "Health scan",
+          "icon": "pulse",
+          "action": "check",
+          "appKey": "",
+          "target": "",
+          "args": "",
+          "admin": false,
+          "window": "",
+          "showCount": false,
+          "closeAfter": false,
+          "hidden": false,
+          "collapsible": false,
+          "expanded": false,
+          "color": ""
+        },
+        {
+          "id": "6cf5c15ce5e3",
+          "type": "action",
+          "name": "Clipboard history",
+          "icon": "clip",
+          "action": "clipboard",
+          "appKey": "",
+          "target": "",
+          "args": "",
+          "admin": false,
+          "window": "",
+          "showCount": true,
+          "closeAfter": false,
+          "hidden": false,
+          "collapsible": false,
+          "expanded": false,
+          "color": ""
+        },
+        {
+          "id": "49130524ba9e",
+          "type": "action",
+          "name": "Quick clean",
+          "icon": "broom",
+          "action": "clean",
+          "appKey": "",
+          "target": "",
+          "args": "",
+          "admin": false,
+          "window": "",
+          "showCount": true,
+          "closeAfter": false,
+          "hidden": false,
+          "collapsible": false,
+          "expanded": false,
+          "color": ""
+        },
+        {
+          "id": "85d62fbf380a",
+          "type": "action",
+          "name": "Screenshot",
+          "icon": "cam",
+          "action": "shot",
+          "appKey": "",
+          "target": "",
+          "args": "",
+          "admin": false,
+          "window": "",
+          "showCount": false,
+          "closeAfter": true,
+          "hidden": false,
+          "collapsible": false,
+          "expanded": false,
+          "color": ""
+        },
+        {
+          "id": "da56e128a5d5",
+          "type": "action",
+          "name": "Timer",
+          "icon": "timer",
+          "action": "timer",
+          "appKey": "",
+          "target": "",
+          "args": "",
+          "admin": false,
+          "window": "",
+          "showCount": false,
+          "closeAfter": false,
+          "hidden": false,
+          "collapsible": false,
+          "expanded": false,
+          "color": ""
+        },
+        {
+          "id": "fa42862b9a44",
+          "type": "action",
+          "name": "Stopwatch",
+          "icon": "stop",
+          "action": "stopwatch",
+          "appKey": "",
+          "target": "",
+          "args": "",
+          "admin": false,
+          "window": "",
+          "showCount": true,
+          "closeAfter": false,
+          "hidden": false,
+          "collapsible": false,
+          "expanded": false,
+          "color": ""
+        },
+        {
+          "id": "8bf672c7ed76",
+          "type": "action",
+          "name": "Focus mode",
+          "icon": "focus",
+          "action": "focus",
+          "appKey": "",
+          "target": "",
+          "args": "",
+          "admin": false,
+          "window": "",
+          "showCount": false,
+          "closeAfter": false,
+          "hidden": false,
+          "collapsible": false,
+          "expanded": false,
+          "color": ""
+        },
+        {
+          "id": "c29cb81c1a33",
+          "type": "action",
+          "name": "Calendar",
+          "icon": "cal",
+          "action": "calendar",
+          "appKey": "",
+          "target": "",
+          "args": "",
+          "admin": false,
+          "window": "",
+          "showCount": false,
+          "closeAfter": false,
+          "hidden": false,
+          "collapsible": false,
+          "expanded": false,
+          "color": ""
+        }
+      ]
+    },
+    {
+      "id": "99e88027de9d",
+      "type": "group",
+      "name": "My space",
+      "icon": "",
+      "action": "",
+      "appKey": "",
+      "target": "",
+      "args": "",
+      "admin": false,
+      "window": "",
+      "showCount": false,
+      "closeAfter": false,
+      "hidden": false,
+      "collapsible": false,
+      "expanded": true,
+      "color": "",
+      "children": [
+        {
+          "id": "560845d6fda5",
+          "type": "action",
+          "name": "Widgets",
+          "icon": "widget",
+          "action": "widgets",
+          "appKey": "",
+          "target": "",
+          "args": "",
+          "admin": false,
+          "window": "",
+          "showCount": false,
+          "closeAfter": false,
+          "hidden": false,
+          "collapsible": false,
+          "expanded": false,
+          "color": ""
+        },
+        {
+          "id": "fbb2241afb32",
+          "type": "group",
+          "name": "My apps",
+          "icon": "layers",
+          "action": "",
+          "appKey": "",
+          "target": "",
+          "args": "",
+          "admin": false,
+          "window": "",
+          "showCount": false,
+          "closeAfter": false,
+          "hidden": false,
+          "collapsible": true,
+          "expanded": false,
+          "color": "",
+          "children": [
+            {
+              "id": "60b227618d19",
+              "type": "app",
+              "name": "Clock Studio",
+              "icon": "file",
+              "action": "open",
+              "appKey": "clockstudio",
+              "target": "",
+              "args": "",
+              "admin": false,
+              "window": "",
+              "showCount": true,
+              "closeAfter": true,
+              "hidden": false,
+              "collapsible": false,
+              "expanded": false,
+              "color": ""
+            },
+            {
+              "id": "4bfeeda00014",
+              "type": "app",
+              "name": "Menu Studio",
+              "icon": "file",
+              "action": "open",
+              "appKey": "menustudio",
+              "target": "",
+              "args": "",
+              "admin": false,
+              "window": "",
+              "showCount": true,
+              "closeAfter": true,
+              "hidden": false,
+              "collapsible": false,
+              "expanded": false,
+              "color": ""
+            },
+            {
+              "id": "67428c3d5641",
+              "type": "app",
+              "name": "KbdLight",
+              "icon": "file",
+              "action": "open",
+              "appKey": "kbdlight",
+              "target": "",
+              "args": "",
+              "admin": false,
+              "window": "",
+              "showCount": false,
+              "closeAfter": true,
+              "hidden": false,
+              "collapsible": false,
+              "expanded": false,
+              "color": ""
+            }
+          ]
+        },
+        {
+          "id": "8480a963a2fd",
+          "type": "group",
+          "name": "Programs",
+          "icon": "apps",
+          "action": "",
+          "appKey": "",
+          "target": "",
+          "args": "",
+          "admin": false,
+          "window": "",
+          "showCount": false,
+          "closeAfter": false,
+          "hidden": false,
+          "collapsible": true,
+          "addApp": true,
+          "expanded": true,
+          "color": ""
+        }
+      ]
+    }
+  ],
+  "appPaths": {},
+  "lastCount": {}
+}
+22:58:19 after restart dot=821,682,845,706 sameAsAfterDrag=True
+22:58:19 after restart desk-after-restart.png 1024x768
+22:58:19 RESULT SUMMARY dragMoved=True persisted=True
