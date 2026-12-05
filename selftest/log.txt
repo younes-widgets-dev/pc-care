@@ -43,3 +43,18 @@ notepad row after reload: notepad -> C:\Windows\system32\notepad.exe
 panel saved
 notice saved
 settings opened
+start
+options rendered
+autostart on: On. Starts when you sign in, from D:\a\pc-care\pc-care\MagedDesk.exe
+autostart off: Off. Nothing starts at sign-in.
+stale test
+stale: The startup entry points to C:\\old folder\\MagedDesk.exe, not this copy.
+healed: On. Starts when you sign in, from D:\a\pc-care\pc-care\MagedDesk.exe
+disabled: Turned off in Windows (Task Manager > Startup apps).
+re-enabled: On. Starts when you sign in, from D:\a\pc-care\pc-care\MagedDesk.exe
+added: notepad
+in config after add: 1
+notepad row after reload: notepad -> C:\Windows\system32\notepad.exe
+panel saved
+notice saved
+settings opened

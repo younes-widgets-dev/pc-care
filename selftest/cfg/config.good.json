@@ -332,6 +332,24 @@
               "collapsible": false,
               "expanded": false,
               "color": "#1B8BD1"
+            },
+            {
+              "id": "e6d2189cc42d",
+              "type": "program",
+              "name": "notepad",
+              "icon": "file",
+              "action": "",
+              "appKey": "",
+              "target": "C:\\Windows\\system32\\notepad.exe",
+              "args": "",
+              "admin": false,
+              "window": "",
+              "showCount": false,
+              "closeAfter": false,
+              "hidden": false,
+              "collapsible": false,
+              "expanded": false,
+              "color": "#1B8BD1"
             }
           ]
         }

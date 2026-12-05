@@ -115,3 +115,80 @@ hwnd=262258 class='IME' title='Default IME' visible=False rect=0,0,0,0
 21:24:49 STAGE after-60s-closed alive=True threads=12 handles=380 cpu_s=2.3 ws_mb=26.1 priv_mb=56.2 WM_NULL_dot=1/0ms WM_NULL_panel=1/0ms dotVisible=True panelVisible=False
 21:24:49 === config on disk ===
 21:24:49 RESULT SUMMARY launch_alive=True dot_found=True panel_found=True cpu_open=2.29 cpu_closed=0.03
+21:28:07 exe=D:\a\pc-care\pc-care\MagedDesk.exe size=4822016 md5=6936FC5CCAC03294640C9737CDEFBECA
+21:28:16 === STEP 1 launch ===
+21:28:16 hwnd=590034 class='MDDot' title='MDDot' visible=True rect=777,736,793,752
+hwnd=131604 class='MDNotice' title='MDNotice' visible=False rect=0,0,10,10
+hwnd=262674 class='MDPanel' title='MDPanel' visible=False rect=0,0,10,10
+hwnd=197124 class='GDI+ Hook Window Class' title='GDI+ Window (MagedDesk.exe)' visible=False rect=0,0,1,1
+hwnd=131576 class='IME' title='Default IME' visible=False rect=0,0,0,0
+hwnd=197128 class='IME' title='Default IME' visible=False rect=0,0,0,0
+
+21:28:16 STAGE after-launch alive=True threads=10 handles=195 cpu_s=0.03 ws_mb=13.2 priv_mb=45.3 WM_NULL_dot=1/0ms WM_NULL_panel=1/0ms dotVisible=True panelVisible=False
+21:28:17 shot 01-desktop-after-launch.png 1024x768
+21:28:17 dot hwnd=590034 rect=777,736,793,752 visible=True
+21:28:17 dot centre=(785,744) screen=1024x768
+21:28:17 shot 01-taskbar-dot.png
+21:28:17 === STEP 2 click the dot ===
+21:28:20 panel hwnd=262674 visible=True rect=425,-16,841,736
+21:28:20 STAGE after-dot-click alive=True threads=15 handles=373 cpu_s=0.45 ws_mb=31.8 priv_mb=55.6 WM_NULL_dot=1/0ms WM_NULL_panel=1/0ms dotVisible=True panelVisible=True
+21:28:20 shot 02-panel-open.png 1024x768
+21:28:20 panel centre=(633,360)
+21:28:20 shot 02-panel-crop.png
+21:28:20 === STEP 2b foreground after opening ===
+21:28:20 foreground hwnd=262674 panel=262674 panelStoleFocus=True
+21:28:21 counter cpu_pct=12.9
+21:28:21 counter ram_pct=18
+21:28:22 counter drive C free_gb=27
+21:28:22 counter drive D free_gb=219.9
+21:28:22 counter drive Temp free_gb=27
+21:28:22 counter battery=none
+21:28:22 shot 03-panel-counters.png 1024x768
+21:28:22 === STEP 2c Esc closes it ===
+21:28:23 panel visible after Esc=False
+21:28:23 === STEP 2d reopen, then click outside ===
+21:28:26 panel visible after dot click=True
+21:28:27 panel visible after click outside=False
+21:28:27 === STEP 2e reopen and scroll the panel ===
+21:28:29 panel visible before scroll=True
+21:28:30 shot 04-panel-scrolled.png 1024x768
+21:28:31 shot 05-panel-scrolled-more.png 1024x768
+21:28:31 === STEP 3 click Health scan (bottom-scrolled layout) ===
+21:28:32 shot 06-bottom-of-list.png 1024x768
+21:28:36 after Health scan click foreground=262674
+21:28:36 windows now:\nMDDot|MDDot|visible=True|777,736,793,752
+MDPanel|MDPanel|visible=True|425,-16,841,736
+MDNotice|MDNotice|visible=False|0,0,10,10
+GDI+ Hook Window Class|GDI+ Window (MagedDesk.exe)|visible=False|0,0,1,1
+MSCTFIME UI|MSCTFIME UI|visible=False|0,0,0,0
+IME|Default IME|visible=False|0,0,0,0
+IME|Default IME|visible=False|0,0,0,0
+
+21:28:36 shot 07-after-health-scan.png 1024x768
+21:28:36 === STEP 3b open the settings chevron ===
+21:28:38 windows after chevron:\nMDDot|MDDot|visible=True|777,736,793,752
+MDPanel|MDPanel|visible=False|425,-16,841,736
+MDNotice|MDNotice|visible=False|0,0,10,10
+GDI+ Hook Window Class|GDI+ Window (MagedDesk.exe)|visible=False|0,0,1,1
+MSCTFIME UI|MSCTFIME UI|visible=False|0,0,0,0
+IME|Default IME|visible=False|0,0,0,0
+IME|Default IME|visible=False|0,0,0,0
+
+21:28:38 shot 09-after-chevron.png 1024x768
+21:28:38 === STEP 3c type in the search box ===
+21:28:41 shot 10-search-cl.png 1024x768
+21:28:41 === STEP 7a idle 60 s with the panel open ===
+21:29:41 idle-open cpu_pct=0.05 ws_mb=29.8 threads=13
+21:29:41 STAGE after-60s-open alive=True threads=13 handles=377 cpu_s=0.77 ws_mb=29.8 priv_mb=55.3 WM_NULL_dot=1/0ms WM_NULL_panel=1/0ms dotVisible=True panelVisible=False
+21:29:41 === STEP 8 focus test ===
+21:29:45 panel open before focus click=False
+21:29:45 focus notepad=196980 before=196980 after=196980 stillNotepad=True
+21:29:47 notepad edit text='gate6 typing test'
+21:29:47 shot 08-focus-test.png 1024x768
+21:29:47 === STEP 9 panel closed: idle 60 s ===
+21:29:47 panel visible before closed-idle measurement=False
+21:30:47 idle-closed cpu_pct=0.08 ws_mb=24.2 threads=11
+21:30:47 STAGE after-60s-closed alive=True threads=11 handles=374 cpu_s=0.81 ws_mb=24.2 priv_mb=54.2 WM_NULL_dot=1/0ms WM_NULL_panel=1/0ms dotVisible=True panelVisible=False
+21:30:47 === config on disk ===
+21:30:47 file C:\Users\runneradmin\AppData\Roaming\MagedDesk\MagedDesk\config.json 7578
+21:30:47 RESULT SUMMARY launch_alive=True dot_found=True panel_found=True cpu_open=0.05 cpu_closed=0.08
