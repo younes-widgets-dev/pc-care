@@ -38,7 +38,6 @@ jobs:
         run: |
           $ErrorActionPreference = 'Continue'
           $log = Join-Path $pwd "gate6.txt"
-          trap { try { L ("HARNESS ERROR: " + $_.Exception.Message + " at " + $_.InvocationInfo.ScriptLineNumber) } catch {}; continue }
           function L($m) { $line = (Get-Date -Format "HH:mm:ss") + " " + $m; Write-Host $line; Add-Content -Path $log -Value $line }
           Add-Type -AssemblyName System.Drawing, System.Windows.Forms
           Add-Type -TypeDefinition @"
