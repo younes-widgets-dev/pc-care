@@ -1,0 +1,38 @@
+23:00:49 exe=D:\a\pc-care\pc-care\MagedDesk.exe size=5003776 md5=422C2C30ABBE9FEB57F03BC74B3D7B9E
+23:00:50 === STEP 0 clipboard seed and registry Run key ===
+23:00:50 clipboard now=GATE-CLIP-TWO-222
+23:00:50 run key before launch: 
+23:00:50 === STEP 1 PC Care row ===
+23:00:54 run key after launch: MagedDesk="D:\a\pc-care\pc-care\MagedDesk.exe" --autostart
+23:00:58 pc-care view card-quick.png 416x752
+23:01:01 pc-care clicked: procs=MagedDesk:6624 panelNow=False appCpuMs=156 ping=1/0ms
+23:01:01 pc-after full desk-pc-after.png 1024x768
+23:01:01 pc-care notice visible=True rect=556,507,1032,728
+23:01:01 pc-care windows:
+hwnd=262646 class='MDNotice' title='MDNotice' visible=True rect=556,507,1032,728
+hwnd=197074 class='MDDot' title='MDDot' visible=True rect=761,724,785,748
+hwnd=328148 class='MDPanel' title='MDPanel' visible=False rect=413,-16,829,736
+hwnd=196944 class='GDI+ Hook Window Class' title='GDI+ Window (MagedDesk.exe)' visible=False rect=0,0,1,1
+hwnd=131376 class='IME' title='Default IME' visible=False rect=0,0,0,0
+hwnd=131472 class='IME' title='Default IME' visible=False rect=0,0,0,0
+
+23:01:01 === STEP 2 Keyboard backlight row ===
+23:01:11 backlight clicked: procs=MagedDesk:2844 panelNow=True appCpuMs=78 ping=1/0ms
+23:01:11 backlight card-backlight.png 416x752
+23:01:11 === STEP 3 MenuStudio row ===
+23:01:21 menustudio clicked: procs=MagedDesk:3376 panelNow=True ping=1/0ms
+23:01:21 menustudio card-menustudio.png 416x752
+23:01:21 menustudio notice visible=True rect=556,507,1032,728
+23:01:21 === STEP 4 Clipboard history row ===
+23:01:30 clipboard view panel=True rect=413,-16,416,752 ping=1/0ms
+23:01:30 clipboard card-clipboard.png 416x752
+23:01:30 clip file on disk: 
+23:01:30 === STEP 5 Calendar row ===
+23:01:39 calendar panel=True ping=1/0ms
+23:01:39 calendar card-calendar.png 416x752
+23:01:39 === STEP 6 Stopwatch row ===
+23:01:47 stopwatch card-stopwatch.png 416x752
+23:01:51 stopwatch+4s card-stopwatch4.png 416x752
+23:01:51 stopwatch app cpu_s=0.75
+23:01:51 config now 0
+23:01:51 === DONE ===
