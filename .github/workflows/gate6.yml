@@ -15,7 +15,7 @@ jobs:
         shell: pwsh
         run: |
           $parts = Get-ChildItem g6 -Filter 'src*.b64' | Sort-Object Name
-          $b64 = ($parts | ForEach-Object { (Get-Content $_.FullName -Raw).Trim() }) -join ''
+          $b64 = ($parts | ForEach-Object { (Get-Content $_.FullName -Raw) -replace '\s','' }) -join ''
           [IO.File]::WriteAllBytes("$pwd\src.zip", [Convert]::FromBase64String($b64))
           Write-Host ("parts=" + ($parts.Name -join ',') + " zip=" + (Get-Item src.zip).Length + " md5=" + (Get-FileHash src.zip -Algorithm MD5).Hash)
           Expand-Archive src.zip -DestinationPath src -Force
@@ -64,6 +64,7 @@ jobs:
             public static string Rect(IntPtr h){ RECT r; if(!GetWindowRect(h,out r)) return "norect"; return r.L+","+r.T+","+r.R+","+r.B; }
             public static int Ping(IntPtr h, out int ms){ IntPtr r; var sw=System.Diagnostics.Stopwatch.StartNew(); IntPtr ok=SendMessageTimeout(h,0,IntPtr.Zero,IntPtr.Zero,2,3000,out r); ms=(int)sw.ElapsedMilliseconds; return ok.ToInt32(); }
             public static void Wheel(int notches){ mouse_event(0x0800, 0, 0, (uint)(notches*120), IntPtr.Zero); }
+            public static void Move(int x,int y){ SetCursorPos(x,y); }
             public static void Click(int x,int y){ SetCursorPos(x,y); System.Threading.Thread.Sleep(150); mouse_event(0x0002,0,0,0,IntPtr.Zero); System.Threading.Thread.Sleep(80); mouse_event(0x0004,0,0,0,IntPtr.Zero); }
             public static string Snap2(uint pid){ var sb=new StringBuilder(); EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p); if(p==pid){ sb.Append(Cls(h)+"|"+Txt(h)+"|visible="+IsWindowVisible(h)+"|"+Rect(h)+"\n"); } return true; }, IntPtr.Zero); return sb.ToString(); }
             public static string All(uint pid){ var sb=new StringBuilder(); EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p); if(p==pid) sb.Append("hwnd="+h+" class='"+Cls(h)+"' title='"+Txt(h)+"' visible="+IsWindowVisible(h)+" rect="+Rect(h)+"\n"); return true; }, IntPtr.Zero); return sb.ToString(); }
@@ -83,9 +84,27 @@ jobs:
           }
           function Crop($src, $name, $x, $y, $w, $h) {
             $b = [Drawing.Bitmap]::FromFile("$pwd\shots\$src")
+            $x=[math]::Max(0,$x); $y=[math]::Max(0,$y)
+            if ($x+$w -gt $b.Width) { $w = $b.Width - $x }
+            if ($y+$h -gt $b.Height) { $h = $b.Height - $y }
             $r = New-Object Drawing.Rectangle $x, $y, $w, $h
             $c = $b.Clone($r, $b.PixelFormat); $c.Save("$pwd\shots\$name"); $b.Dispose(); $c.Dispose()
-            return "$name"
+            return "$name ${w}x${h}"
+          }
+          function Zoom($src, $name, $x, $y, $w, $h, $f) {
+            $b = [Drawing.Bitmap]::FromFile("$pwd\shots\$src")
+            $x=[math]::Max(0,$x); $y=[math]::Max(0,$y)
+            if ($x+$w -gt $b.Width) { $w = $b.Width - $x }
+            if ($y+$h -gt $b.Height) { $h = $b.Height - $y }
+            $r = New-Object Drawing.Rectangle $x, $y, $w, $h
+            $c = $b.Clone($r, $b.PixelFormat)
+            $big = New-Object Drawing.Bitmap ($w*$f), ($h*$f)
+            $g = [Drawing.Graphics]::FromImage($big)
+            $g.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::NearestNeighbor
+            $g.PixelOffsetMode = [Drawing.Drawing2D.PixelOffsetMode]::Half
+            $g.DrawImage($c, 0, 0, $w*$f, $h*$f)
+            $big.Save("$pwd\shots\$name"); $g.Dispose(); $big.Dispose(); $c.Dispose(); $b.Dispose()
+            return "$name ${w}x${h}x${f}"
           }
           function Stage($label, $proc) {
             $proc.Refresh()
@@ -101,8 +120,28 @@ jobs:
             $proc.Refresh(); $c0 = $proc.TotalProcessorTime.TotalMilliseconds
             Start-Sleep -Seconds $seconds
             $proc.Refresh(); $c1 = $proc.TotalProcessorTime.TotalMilliseconds
-            $pct = [math]::Round(($c1 - $c0) / ($seconds * 1000) * 100, 2)
-            return $pct
+            return [math]::Round(($c1 - $c0) / ($seconds * 1000) * 100, 2)
+          }
+          function PanelRect($proc) {
+            $pn = [G]::FindVisible($proc.Id, "MDPanel")
+            if ($pn -eq [IntPtr]::Zero) { return $null }
+            return ([G]::Rect($pn) -split ',')
+          }
+          function DotShot($proc, $tag) {
+            $d = [G]::Find($proc.Id, "MDDot")
+            if ($d -eq [IntPtr]::Zero) { L ("FAIL " + $tag + ": MDDot not found"); return }
+            $r = [G]::Rect($d) -split ','
+            $s = (Snap ("raw-" + $tag)).Split(' ')[0]
+            $x = [int]$r[0] - 30; $y = [int]$r[1] - 30
+            L ("dotrect=" + ($r -join ',') + " crop " + (Zoom $s ("dot-" + $tag + ".png") $x $y 140 80 3))
+          }
+          function NetSample() {
+            try {
+              $s = Get-NetAdapterStatistics | Where-Object { $_.ReceivedBytes -ne $null }
+              $rx = ($s | Measure-Object -Property ReceivedBytes -Sum).Sum
+              $tx = ($s | Measure-Object -Property SentBytes -Sum).Sum
+              return @($rx, $tx)
+            } catch { return @(-1, -1) }
           }
 
           $exe = "$pwd\MagedDesk.exe"
@@ -110,143 +149,149 @@ jobs:
           Get-Process MagedDesk -ErrorAction SilentlyContinue | Stop-Process -Force
           Remove-Item "$env:APPDATA\MagedDesk" -Recurse -Force -ErrorAction SilentlyContinue
           Start-Sleep 1
+          $cfgFile = "$env:APPDATA\MagedDesk\MagedDesk\config.json"
 
           $p = Start-Process $exe -PassThru
-          Start-Sleep -Seconds 8
+          Start-Sleep -Seconds 7
           L ("=== STEP 1 launch ===")
           L ([G]::All($p.Id))
           Stage "after-launch" $p
           L ("shot " + (Snap "01-desktop-after-launch"))
+          L ("config exists=" + (Test-Path $cfgFile) + " path=" + $cfgFile)
+          if (Test-Path $cfgFile) { L ("config size=" + (Get-Item $cfgFile).Length) }
           $dot = [G]::Find($p.Id, "MDDot")
-          L ("dot hwnd=" + $dot + " rect=" + [G]::Rect($dot) + " visible=" + [G]::IsWindowVisible($dot))
-          if ($dot -ne [IntPtr]::Zero) {
-            $r = [G]::Rect($dot) -split ','
-            $dx = ([int]$r[0] + [int]$r[2]) / 2; $dy = ([int]$r[1] + [int]$r[3]) / 2
-            L ("dot centre=(" + $dx + "," + $dy + ") screen=" + [Windows.Forms.SystemInformation]::VirtualScreen.Width + "x" + [Windows.Forms.SystemInformation]::VirtualScreen.Height)
-            L ("shot " + (Crop "01-desktop-after-launch.png" "01-taskbar-dot.png" ([math]::Max(0,[int]$r[2]-120)) ([math]::Max(0,[int]$r[1]-20)) 260 60))
-          } else { L "FAIL step1: MDDot window not found" }
+          if ($dot -eq [IntPtr]::Zero) { L "FAIL step1: MDDot window not found"; exit 1 }
+          $dr = [G]::Rect($dot) -split ','
+          $dx = ([int]$dr[0] + [int]$dr[2]) / 2; $dy = ([int]$dr[1] + [int]$dr[3]) / 2
+          L ("dot centre=(" + $dx + "," + $dy + ") screen=" + [Windows.Forms.SystemInformation]::VirtualScreen.Width + "x" + [Windows.Forms.SystemInformation]::VirtualScreen.Height)
+          DotShot $p "idle-circle"
 
-          L ("=== STEP 2 click the dot ===")
+          L ("=== STEP 2 click the dot, panel open ===")
           [G]::Click($dx, $dy)
           Start-Sleep -Seconds 2
           $panel = [G]::Find($p.Id, "MDPanel")
           L ("panel hwnd=" + $panel + " visible=" + [G]::IsWindowVisible($panel) + " rect=" + [G]::Rect($panel))
+          L ("foreground=" + [G]::GetForegroundWindow() + " panelStoleFocus=" + ([G]::GetForegroundWindow() -eq $panel))
           Stage "after-dot-click" $p
-          L ("shot " + (Snap "02-panel-open"))
-          if ($panel -ne [IntPtr]::Zero) {
-            $pr = [G]::Rect($panel) -split ','
-            L ("panel centre=(" + (([int]$pr[0] + [int]$pr[2]) / 2) + "," + (([int]$pr[1] + [int]$pr[3]) / 2) + ")")
-            L ("shot " + (Crop "02-panel-open.png" "02-panel-crop.png" ([int]$pr[0]) ([int]$pr[1]) ([int]$pr[2]-[int]$pr[0]) ([int]$pr[3]-[int]$pr[1])))
-          } else { L "FAIL step2: MDPanel window not found after clicking the dot" }
+          $s02 = (Snap "02-panel-open").Split(' ')[0]
+          $pr = [G]::Rect($panel) -split ','
+          L ("shot " + (Crop $s02 "02-panel-crop.png" ([int]$pr[0]) ([int]$pr[1]) ([int]$pr[2]-[int]$pr[0]) ([int]$pr[3]-[int]$pr[1])))
+          L ("shot " + (Zoom $s02 "02-panel-top2x.png" ([int]$pr[0]) ([int]$pr[1]) ([int]$pr[2]-[int]$pr[0]) 330 2))
 
-          L ("=== STEP 2b foreground after opening ===")
-          L ("foreground hwnd=" + [G]::GetForegroundWindow() + " panel=" + $panel + " panelStoleFocus=" + ([G]::GetForegroundWindow() -eq $panel))
-          try { $c = (Get-Counter '\Processor(_Total)\% Processor Time' -SampleInterval 1 -MaxSamples 1).CounterSamples[0].CookedValue; L ("counter cpu_pct=" + [math]::Round($c,1)) } catch { L ("counter cpu FAILED: " + $_.Exception.Message) }
+          L ("=== STEP 2b PING and NETWORK against live measurements ===")
+          Start-Sleep -Seconds 5
+          $s03 = (Snap "03-panel-counters").Split(' ')[0]
+          L ("shot " + (Zoom $s03 "03-counters-top.png" ([int]$pr[0]) ([int]$pr[1]) ([int]$pr[2]-[int]$pr[0]) 330 2))
+          $n1 = NetSample
+          Start-Sleep -Seconds 4
+          $n2 = NetSample
+          if ($n1[0] -ge 0) {
+            $rxr = [math]::Round(($n2[0] - $n1[0]) / 4 / 1024, 1)
+            $txr = [math]::Round(($n2[1] - $n1[1]) / 4 / 1024, 1)
+            L ("counter net rx_kbps=" + $rxr + " tx_kbps=" + $txr + " (all adapters, 4 s window)")
+          } else { L "counter net FAILED" }
+          try { $ic = (Get-Counter '\Network Interface(*)\Bytes Total/sec' -SampleInterval 1 -MaxSamples 1).CounterSamples | Measure-Object -Property CookedValue -Sum; L ("counter net bytes_total_per_sec=" + [math]::Round($ic.Sum,0)) } catch { L "counter net perf FAILED" }
+          $po = (ping -n 4 1.1.1.1 | Out-String)
+          L ("ping 1.1.1.1 raw:`n" + $po)
+          $tc = Test-NetConnection -ComputerName 1.1.1.1 -Port 443 -InformationLevel Quiet -WarningAction SilentlyContinue
+          L ("tcp 1.1.1.1:443 reachable=" + $tc)
+          try { $c = (Get-Counter '\Processor(_Total)\% Processor Time' -SampleInterval 1 -MaxSamples 1).CounterSamples[0].CookedValue; L ("counter cpu_pct=" + [math]::Round($c,1)) } catch { L "counter cpu FAILED" }
           try { $os = Get-CimInstance Win32_OperatingSystem; L ("counter ram_pct=" + [math]::Round((1 - $os.FreePhysicalMemory / $os.TotalVisibleMemorySize) * 100, 0)) } catch { L "counter ram FAILED" }
           try { Get-PSDrive -PSProvider FileSystem | ForEach-Object { if ($_.Used -ne $null) { L ("counter drive " + $_.Name + " free_gb=" + [math]::Round($_.Free/1GB,1)) } } } catch { L "counter drives FAILED" }
-          try { $b = Get-CimInstance Win32_Battery; L ("counter battery=" + ($(if ($b) { "present" } else { "none" }))) } catch { L "counter battery FAILED" }
-          L ("shot " + (Snap "03-panel-counters"))
-          L ("=== STEP 2c Esc closes it ===")
-          [Windows.Forms.SendKeys]::SendWait("{ESC}")
-          Start-Sleep -Seconds 1
+          $s03b = (Snap "03b-panel-counters-after").Split(' ')[0]
+          L ("shot " + (Zoom $s03b "03b-counters-after.png" ([int]$pr[0]) ([int]$pr[1]) ([int]$pr[2]-[int]$pr[0]) 330 2))
+
+          L ("=== STEP 2c scroll cue: top vs bottom ===")
+          $tw = [int]$pr[2]-[int]$pr[0]; $th = [int]$pr[3]-[int]$pr[1]
+          L ("shot " + (Zoom $s02 "03c-track-top.png" ([int]$pr[2]-16) ([int]$pr[1]) 16 $th 4))
+          [void][G]::Move((([int]$pr[0]+[int]$pr[2])/2), (([int]$pr[1]+[int]$pr[3])/2))
+          [G]::Wheel(-3); Start-Sleep -Milliseconds 700
+          $s04 = (Snap "04-panel-scrolled").Split(' ')[0]
+          L ("shot " + (Zoom $s04 "04-track-mid.png" ([int]$pr[2]-16) ([int]$pr[1]) 16 $th 4))
+          [G]::Wheel(-30); Start-Sleep -Seconds 1
+          $s05 = (Snap "05-panel-bottom").Split(' ')[0]
+          L ("shot " + (Crop $s05 "05-panel-bottom-crop.png" ([int]$pr[0]) ([int]$pr[1]) $tw $th))
+          L ("shot " + (Zoom $s05 "05-track-bottom.png" ([int]$pr[2]-16) ([int]$pr[1]) 16 $th 4))
+          L ("shot " + (Zoom $s05 "05-bottom-fade.png" ([int]$pr[0]) ([int]$pr[3]-120) $tw 120 2))
+
+          L ("=== STEP 3 FOCUS TEST: notepad in front, open panel, click a widget ===")
+          [Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep -Seconds 1
           L ("panel visible after Esc=" + [G]::IsWindowVisible($panel))
-          L ("=== STEP 2d reopen, then click outside ===")
-          [G]::Click($dx, $dy); Start-Sleep -Seconds 2
-          L ("panel visible after dot click=" + [G]::IsWindowVisible($panel))
-          [G]::Click(120, 420); Start-Sleep -Seconds 1
-          L ("panel visible after click outside=" + [G]::IsWindowVisible($panel))
-          L ("=== STEP 2e reopen and scroll the panel ===")
-          [G]::Click($dx, $dy); Start-Sleep -Seconds 2
-          L ("panel visible before scroll=" + [G]::IsWindowVisible($panel))
-          $pr2 = [G]::Rect($panel) -split ','
-          [void][G]::SetCursorPos((([int]$pr2[0] + [int]$pr2[2]) / 2), (([int]$pr2[1] + [int]$pr2[3]) / 2))
-          [G]::Wheel(-3)
-          Start-Sleep -Seconds 1
-          L ("shot " + (Snap "04-panel-scrolled"))
-          [G]::Wheel(-6)
-          Start-Sleep -Seconds 1
-          L ("shot " + (Snap "05-panel-scrolled-more"))
-          L ("=== STEP 3 click Health scan (bottom-scrolled layout) ===")
-          [G]::Wheel(-20); Start-Sleep -Seconds 1
-          L ("shot " + (Snap "06-bottom-of-list"))
-          $before3 = [G]::Snap2($p.Id)
-          [G]::Click(600, 436)
+          $np = Start-Process notepad -PassThru
           Start-Sleep -Seconds 3
-          L ("after Health scan click foreground=" + [G]::GetForegroundWindow())
-          L ("windows now:\n" + [G]::Snap2($p.Id))
-          L ("shot " + (Snap "07-after-health-scan"))
-          L ("=== STEP 3b open the settings chevron ===")
-          [G]::Click(777, 49)
-          Start-Sleep -Seconds 2
-          L ("windows after chevron:\n" + [G]::Snap2($p.Id))
-          L ("shot " + (Snap "09-after-chevron"))
-          L ("=== STEP 3c type in the search box ===")
-          [G]::Click(600, 101)
-          Start-Sleep -Seconds 1
-          [Windows.Forms.SendKeys]::SendWait("cl")
-          Start-Sleep -Seconds 2
-          L ("shot " + (Snap "10-search-cl"))
-          L ("=== STEP 7a idle 60 s with the panel open ===")
+          [void][G]::SetForegroundWindow($np.MainWindowHandle); Start-Sleep -Seconds 1
+          [Windows.Forms.SendKeys]::SendWait("before"); Start-Sleep -Milliseconds 500
+          $fg0 = [G]::GetForegroundWindow()
+          L ("notepad hwnd=" + $np.MainWindowHandle + " foreground before dot click=" + $fg0 + " isNotepad=" + ($fg0 -eq $np.MainWindowHandle))
+          [G]::Click($dx, $dy); Start-Sleep -Seconds 2
+          $fg1 = [G]::GetForegroundWindow()
+          L ("after opening the panel foreground=" + $fg1 + " stillNotepad=" + ($fg1 -eq $np.MainWindowHandle) + " panelVisible=" + [G]::IsWindowVisible($panel))
+          $pr3 = PanelRect $p
+          if ($pr3) {
+            $wx = [int](([int]$pr3[0] + [int]$pr3[2]) / 2)
+            $wy = [int](([int]$pr3[1] + [int]$pr3[3]) / 2)
+            L ("clicking widget at (" + $wx + "," + $wy + ")")
+            [G]::Click($wx, $wy); Start-Sleep -Seconds 2
+            $fg2 = [G]::GetForegroundWindow()
+            L ("after widget click foreground=" + $fg2 + " stillNotepad=" + ($fg2 -eq $np.MainWindowHandle) + " panelVisible=" + [G]::IsWindowVisible($panel))
+          } else { L "FAIL focus test: panel not visible after dot click" }
+          [Windows.Forms.SendKeys]::SendWait(" AFTER-CLICK"); Start-Sleep -Seconds 1
+          L ("notepad edit text='" + [G]::EditText($np.MainWindowHandle) + "'")
+          L ("shot " + (Snap "06-focus-test"))
+          Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force
+          if (-not [G]::IsWindowVisible($panel)) { [G]::Click($dx, $dy); Start-Sleep -Seconds 2 }
+          L ("panel visible for idle=" + [G]::IsWindowVisible($panel))
+
+          L ("=== STEP 4 HOVER the dot ===")
+          if ([G]::IsWindowVisible($panel)) { [Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep -Seconds 1 }
+          [void][G]::Move(300, 400); Start-Sleep -Milliseconds 600
+          DotShot $p "hover-before"
+          [void][G]::Move([int]$dx, [int]$dy); Start-Sleep -Seconds 1
+          DotShot $p "hover-on"
+          [void][G]::Move(300, 400); Start-Sleep -Seconds 1
+          DotShot $p "hover-after"
+
+          L ("=== STEP 5 IDLE with the panel open, 60 s ===")
+          [G]::Click($dx, $dy); Start-Sleep -Seconds 2
           $cpuOpen = CpuOver $p 60
           $p.Refresh()
           L ("idle-open cpu_pct=$cpuOpen ws_mb=$([math]::Round($p.WorkingSet64/1MB,1)) threads=$($p.Threads.Count)")
           Stage "after-60s-open" $p
-
-          L ("=== STEP 8 focus test ===")
-          $np = Start-Process notepad -PassThru
-          Start-Sleep -Seconds 3
-          [void][G]::SetForegroundWindow($np.MainWindowHandle)
-          Start-Sleep -Seconds 1
-          $fg0 = [G]::GetForegroundWindow()
-          $panelOpen = [G]::IsWindowVisible($panel)
-          L ("panel open before focus click=" + $panelOpen)
-          if ($panelOpen) {
-            $pr = [G]::Rect($panel) -split ','
-            [G]::Click((([int]$pr[0] + 60)), (([int]$pr[1] + 60)))
-            Start-Sleep -Seconds 1
-          }
-          $fg1 = [G]::GetForegroundWindow()
-          L ("focus notepad=" + $np.MainWindowHandle + " before=" + $fg0 + " after=" + $fg1 + " stillNotepad=" + ($fg1 -eq $np.MainWindowHandle))
-          [Windows.Forms.SendKeys]::SendWait("gate6 typing test")
-          Start-Sleep -Seconds 1
-          L ("notepad edit text='" + [G]::EditText($np.MainWindowHandle) + "'")
-          L ("shot " + (Snap "08-focus-test"))
-          Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force
-
-          L ("=== STEP 9 panel closed: idle 60 s ===")
-          if ([G]::IsWindowVisible($panel)) { [Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep -Seconds 1 }
-          $panelNow = [G]::Find($p.Id, "MDPanel")
-          L ("panel visible before closed-idle measurement=" + [G]::IsWindowVisible($panelNow))
+          [Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep -Seconds 1
+          L ("panel visible before closed idle=" + [G]::IsWindowVisible($panel))
           $cpuClosed = CpuOver $p 60
           $p.Refresh()
           L ("idle-closed cpu_pct=$cpuClosed ws_mb=$([math]::Round($p.WorkingSet64/1MB,1)) threads=$($p.Threads.Count)")
           Stage "after-60s-closed" $p
 
-          L ("=== config on disk ===")
-          $cfg = "$env:APPDATA\MagedDesk"
-          if (Test-Path $cfg) { Get-ChildItem $cfg -Recurse -File | ForEach-Object { L ("file " + $_.FullName + " " + $_.Length) } } else { L "no %APPDATA%\MagedDesk folder" }
+          L ("=== STEP 6 DOT SHAPES ===")
+          foreach ($sh in @("circle","rounded","pill","ring","square")) {
+            Get-Process MagedDesk -ErrorAction SilentlyContinue | Stop-Process -Force
+            Start-Sleep -Seconds 1
+            if (Test-Path $cfgFile) {
+              $j = Get-Content $cfgFile -Raw | ConvertFrom-Json
+              $j.dotShape = $sh
+              ($j | ConvertTo-Json -Depth 20) | Set-Content -Path $cfgFile -Encoding UTF8
+              L ("wrote dotShape=" + $sh + " onDisk=" + ((Get-Content $cfgFile -Raw | ConvertFrom-Json).dotShape))
+            } else { L "FAIL shape test: no config file" }
+            $sp = Start-Process $exe -PassThru
+            Start-Sleep -Seconds 6
+            DotShot $sp ("shape-" + $sh)
+          }
+
+          L ("=== STEP 7 config on disk ===")
+          if (Test-Path $cfgFile) { L ("config file " + $cfgFile + " " + (Get-Item $cfgFile).Length) }
+          Get-ChildItem "$env:APPDATA\MagedDesk" -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { L ("file " + $_.FullName + " " + $_.Length) }
 
           $p.Refresh()
-          L ("RESULT SUMMARY launch_alive=" + (-not $p.HasExited) + " dot_found=" + ($dot -ne [IntPtr]::Zero) + " panel_found=" + ($panel -ne [IntPtr]::Zero) + " cpu_open=" + $cpuOpen + " cpu_closed=" + $cpuClosed)
+          L ("RESULT SUMMARY alive=" + (-not $p.HasExited) + " dot_found=" + ($dot -ne [IntPtr]::Zero) + " cpu_open=" + $cpuOpen + " cpu_closed=" + $cpuClosed)
           exit 0
-
-      - name: Selftest renders
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Continue'
-          $d = "$pwd\selftest"
-          New-Item $d -ItemType Directory -Force | Out-Null
-          $env:MD_ADDAPP = "$env:SystemRoot\system32\notepad.exe"
-          $p = Start-Process "$pwd\MagedDesk.exe" -ArgumentList "--selftest",$d -PassThru
-          if (-not $p.WaitForExit(180000)) { Write-Host "selftest TIMEOUT"; $p | Stop-Process -Force }
-          Get-ChildItem $d -Recurse -File | ForEach-Object { Write-Host ("selftest " + $_.Name + " " + $_.Length) }
-          if (Test-Path "$d\log.txt") { Get-Content "$d\log.txt" | ForEach-Object { Write-Host ("selftest> " + $_) } }
 
       - name: Commit results
         shell: pwsh
         run: |
           git config user.email "gate@local"; git config user.name "gate"
-          git add -f gate6.txt shots selftest 2>$null
+          git add -f gate6.txt shots 2>$null
           git commit -m "gate6 results" 2>$null
           if ($LASTEXITCODE -eq 0) { git push } else { Write-Host "nothing to commit" }
 
@@ -257,5 +302,3 @@ jobs:
           path: |
             gate6.txt
             shots/*.png
-            selftest/*.png
-            selftest/log.txt
