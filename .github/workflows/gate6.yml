@@ -133,7 +133,7 @@ jobs:
             $r = [G]::Rect($d) -split ','
             $s = (Snap ("raw-" + $tag)).Split(' ')[0]
             $x = [int]$r[0] - 30; $y = [int]$r[1] - 30
-            L ("dotrect=" + ($r -join ',') + " crop " + (Zoom $s ("dot-" + $tag + ".png") $x $y 140 80 3))
+            L ("dotrect=" + ($r -join ',') + " crop " + (Zoom $s ("dot-" + $tag + ".png") $x $y 140 80 6))
           }
           function NetSample() {
             try {
@@ -191,6 +191,16 @@ jobs:
             L ("counter net rx_kbps=" + $rxr + " tx_kbps=" + $txr + " (all adapters, 4 s window)")
           } else { L "counter net FAILED" }
           try { $ic = (Get-Counter '\Network Interface(*)\Bytes Total/sec' -SampleInterval 1 -MaxSamples 1).CounterSamples | Measure-Object -Property CookedValue -Sum; L ("counter net bytes_total_per_sec=" + [math]::Round($ic.Sum,0)) } catch { L "counter net perf FAILED" }
+          L ("=== STEP 2b2 NETWORK UNDER LOAD ===")
+          $ph = [int]$pr[3]-[int]$pr[1]
+          $n4 = NetSample
+          $job = Start-Job -ScriptBlock { try { $wc = New-Object Net.WebClient; $wc.DownloadData("https://speed.cloudflare.com/__down?bytes=30000000") | Out-Null } catch {} }
+          Start-Sleep -Seconds 3
+          $s03c = (Snap "03c-panel-netload").Split(' ')[0]
+          L ("shot " + (Crop $s03c "03c-net-under-load.png" ([int]$pr[0]) ([int]$pr[1]) ([int]$pr[2]-[int]$pr[0]) $ph))
+          $n5 = NetSample
+          L ("counter net during load rx_kbps=" + [math]::Round(($n5[0]-$n4[0])/3/1024,1) + " tx_kbps=" + [math]::Round(($n5[1]-$n4[1])/3/1024,1))
+          Stop-Job $job -ErrorAction SilentlyContinue; Remove-Job $job -Force -ErrorAction SilentlyContinue
           $po = (ping -n 4 1.1.1.1 | Out-String)
           L ("ping 1.1.1.1 raw:`n" + $po)
           $tc = Test-NetConnection -ComputerName 1.1.1.1 -Port 443 -InformationLevel Quiet -WarningAction SilentlyContinue
@@ -203,15 +213,15 @@ jobs:
 
           L ("=== STEP 2c scroll cue: top vs bottom ===")
           $tw = [int]$pr[2]-[int]$pr[0]; $th = [int]$pr[3]-[int]$pr[1]
-          L ("shot " + (Zoom $s02 "03c-track-top.png" ([int]$pr[2]-16) ([int]$pr[1]) 16 $th 4))
+          L ("shot " + (Zoom $s02 "03c-track-top.png" ([int]$pr[2]-64) ([int]$pr[1]) 48 $th 6))
           [void][G]::Move((([int]$pr[0]+[int]$pr[2])/2), (([int]$pr[1]+[int]$pr[3])/2))
           [G]::Wheel(-3); Start-Sleep -Milliseconds 700
           $s04 = (Snap "04-panel-scrolled").Split(' ')[0]
-          L ("shot " + (Zoom $s04 "04-track-mid.png" ([int]$pr[2]-16) ([int]$pr[1]) 16 $th 4))
+          L ("shot " + (Zoom $s04 "04-track-mid.png" ([int]$pr[2]-64) ([int]$pr[1]) 48 $th 6))
           [G]::Wheel(-30); Start-Sleep -Seconds 1
           $s05 = (Snap "05-panel-bottom").Split(' ')[0]
           L ("shot " + (Crop $s05 "05-panel-bottom-crop.png" ([int]$pr[0]) ([int]$pr[1]) $tw $th))
-          L ("shot " + (Zoom $s05 "05-track-bottom.png" ([int]$pr[2]-16) ([int]$pr[1]) 16 $th 4))
+          L ("shot " + (Zoom $s05 "05-track-bottom.png" ([int]$pr[2]-64) ([int]$pr[1]) 48 $th 6))
           L ("shot " + (Zoom $s05 "05-bottom-fade.png" ([int]$pr[0]) ([int]$pr[3]-120) $tw 120 2))
 
           L ("=== STEP 3 FOCUS TEST: notepad in front, open panel, click a widget ===")
@@ -223,9 +233,16 @@ jobs:
           [Windows.Forms.SendKeys]::SendWait("before"); Start-Sleep -Milliseconds 500
           $fg0 = [G]::GetForegroundWindow()
           L ("notepad hwnd=" + $np.MainWindowHandle + " foreground before dot click=" + $fg0 + " isNotepad=" + ($fg0 -eq $np.MainWindowHandle))
-          [G]::Click($dx, $dy); Start-Sleep -Seconds 2
+          $opened = $false
+          for ($k = 1; $k -le 4; $k++) {
+            [G]::Click($dx, $dy); Start-Sleep -Seconds 2
+            $vis = [G]::IsWindowVisible($panel)
+            L ("dot click attempt " + $k + " panelVisible=" + $vis)
+            if ($vis) { $opened = $true; break }
+            Start-Sleep -Seconds 1
+          }
           $fg1 = [G]::GetForegroundWindow()
-          L ("after opening the panel foreground=" + $fg1 + " stillNotepad=" + ($fg1 -eq $np.MainWindowHandle) + " panelVisible=" + [G]::IsWindowVisible($panel))
+          L ("after opening the panel foreground=" + $fg1 + " stillNotepad=" + ($fg1 -eq $np.MainWindowHandle) + " panelVisible=" + [G]::IsWindowVisible($panel) + " opened=" + $opened)
           $pr3 = PanelRect $p
           if ($pr3) {
             $wx = [int](([int]$pr3[0] + [int]$pr3[2]) / 2)
@@ -268,12 +285,19 @@ jobs:
           foreach ($sh in @("circle","rounded","pill","ring","square")) {
             Get-Process MagedDesk -ErrorAction SilentlyContinue | Stop-Process -Force
             Start-Sleep -Seconds 1
+            New-Item (Split-Path $cfgFile) -ItemType Directory -Force | Out-Null
             if (Test-Path $cfgFile) {
               $j = Get-Content $cfgFile -Raw | ConvertFrom-Json
-              $j.dotShape = $sh
+              if (-not $j.settings) { $j | Add-Member -NotePropertyName settings -NotePropertyValue ([pscustomobject]@{}) -Force }
+              $j.settings | Add-Member -NotePropertyName dotShape -NotePropertyValue $sh -Force
+              $j.settings | Add-Member -NotePropertyName dotSize -NotePropertyValue 12 -Force
+              $j | Add-Member -NotePropertyName version -NotePropertyValue 9 -Force
               ($j | ConvertTo-Json -Depth 20) | Set-Content -Path $cfgFile -Encoding UTF8
-              L ("wrote dotShape=" + $sh + " onDisk=" + ((Get-Content $cfgFile -Raw | ConvertFrom-Json).dotShape))
-            } else { L "FAIL shape test: no config file" }
+            } else {
+              $seed = '{"version":9,"settings":{"dotShape":"' + $sh + '","dotSize":12,"dotOpacity":100,"dotGlow":0,"dotColor":"taskbar","panelWidth":360,"panelOpacity":92,"rowHeight":40},"items":[]}'
+              Set-Content -Path $cfgFile -Value $seed -Encoding UTF8
+            }
+            L ("seeded dotShape=" + $sh + " onDisk=" + ((Get-Content $cfgFile -Raw | ConvertFrom-Json).settings.dotShape) + " size=" + (Get-Item $cfgFile).Length)
             $sp = Start-Process $exe -PassThru
             Start-Sleep -Seconds 6
             DotShot $sp ("shape-" + $sh)
