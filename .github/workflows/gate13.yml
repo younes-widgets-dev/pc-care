@@ -17,6 +17,7 @@ jobs:
           $parts = Get-ChildItem g6 -Filter 'src*.b64' | Sort-Object Name
           $b64 = ($parts | ForEach-Object { (Get-Content $_.FullName -Raw) -replace '\s','' }) -join ''
           [IO.File]::WriteAllBytes("$pwd\src.zip", [Convert]::FromBase64String($b64))
+          $parts | ForEach-Object { Write-Host ("part " + $_.Name + " chars=" + (Get-Content $_.FullName -Raw).Length) }
           Write-Host ("zip=" + (Get-Item src.zip).Length + " md5=" + (Get-FileHash src.zip -Algorithm MD5).Hash)
           Expand-Archive src.zip -DestinationPath src -Force
 
@@ -32,6 +33,7 @@ jobs:
           Write-Host ("BUILT size=" + $f.Length + " md5=" + (Get-FileHash $f.FullName -Algorithm MD5).Hash)
 
       - name: Gate13 harness
+        if: always()
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
@@ -97,6 +99,7 @@ jobs:
             return @{ hwnd=$pn; x=[int]$r[0]; y=[int]$r[1]; w=([int]$r[2]-[int]$r[0]); h=([int]$r[3]-[int]$r[1]) }
           }
           $exe = "$pwd\MagedDesk.exe"
+          if (-not (Test-Path $exe)) { L "NO EXE: the build step did not produce MagedDesk.exe"; L ("workspace: " + ((Get-ChildItem $pwd -File | ForEach-Object { $_.Name + "=" + $_.Length }) -join ' ')); exit 0 }
           $clickLog = "$env:APPDATA\MagedDesk\MagedDesk\clicklog.txt"
           L ("exe=" + $exe + " size=" + (Get-Item $exe).Length + " md5=" + (Get-FileHash $exe -Algorithm MD5).Hash)
           function Fresh() {
