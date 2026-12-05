@@ -135,11 +135,17 @@ jobs:
             if ($r.Count -lt 4) { L ("FAIL " + $tag + ": no rect"); return }
             $w = [int]$r[2] - [int]$r[0]; $h = [int]$r[3] - [int]$r[1]
             if ($w -le 0 -or $h -le 0) { L ("FAIL " + $tag + ": empty rect " + ($r -join ',')); return }
+            Start-Sleep -Milliseconds 1200
             $b = New-Object Drawing.Bitmap $w, $h
             $g = [Drawing.Graphics]::FromImage($b)
             $hdc = $g.GetHdc()
             $ok = [G]::PrintWindow($d, $hdc, 2)
             $g.ReleaseHdc($hdc); $g.Dispose()
+            if (-not $ok) {
+              $g2 = [Drawing.Graphics]::FromImage($b); $hdc2 = $g2.GetHdc()
+              $ok = [G]::PrintWindow($d, $hdc2, 0)
+              $g2.ReleaseHdc($hdc2); $g2.Dispose()
+            }
             $b.Save("$pwd\shots\win-" + $tag + ".png"); $b.Dispose()
             L ("printwindow " + $tag + " ok=" + $ok + " rect=" + ($r -join ',') + " size=" + $w + "x" + $h)
           }
