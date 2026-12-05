@@ -25,7 +25,7 @@ jobs:
         shell: pwsh
         run: |
           go version
-          Set-Location src\dotpanel
+          if (Test-Path src\dotpanel\go.mod) { Set-Location src\dotpanel } else { Set-Location src }
           Get-Content go.mod
           $env:CGO_ENABLED = "0"
           go build -trimpath -buildvcs=false -ldflags "-H=windowsgui" -o "$pwd\..\..\MagedDesk.exe" .
@@ -151,8 +151,23 @@ jobs:
           Start-Sleep 1
           $cfgFile = "$env:APPDATA\MagedDesk\MagedDesk\config.json"
 
+          L ("=== STEP 1 EMPTY CONFIG LAUNCH ===")
+          New-Item (Split-Path $cfgFile) -ItemType Directory -Force | Out-Null
+          Set-Content -Path $cfgFile -Value '{"version":9,"settings":{"mode":"dark"},"items":[]}' -Encoding UTF8
+          L ("wrote config bytes=" + (Get-Item $cfgFile).Length + " content=" + (Get-Content $cfgFile -Raw))
           $p = Start-Process $exe -PassThru
-          Start-Sleep -Seconds 7
+          $placed0 = $false
+          for ($w = 1; $w -le 20; $w++) {
+            Start-Sleep -Seconds 1
+            if ($p.HasExited) { L ("empty config: process exited after " + $w + "s"); break }
+            $d0 = [G]::Find($p.Id, "MDDot")
+            if ($d0 -ne [IntPtr]::Zero) {
+              $r0 = [G]::Rect($d0) -split ','
+              if (-not ([int]$r0[0] -eq 0 -and [int]$r0[1] -eq 0)) { $placed0 = $true; break }
+            }
+          }
+          L ("empty config: dot placed=" + $placed0 + " alive=" + (-not $p.HasExited) + " after " + $w + "s rect=" + [G]::Rect([G]::Find($p.Id,"MDDot")))
+          L ("config after launch bytes=" + (Get-Item $cfgFile).Length)
           L ("=== STEP 1 launch ===")
           L ([G]::All($p.Id))
           Stage "after-launch" $p
@@ -266,6 +281,20 @@ jobs:
           [Windows.Forms.SendKeys]::SendWait(" AFTER-CLICK"); Start-Sleep -Seconds 1
           L ("notepad edit text='" + [G]::EditText($np.MainWindowHandle) + "'")
           L ("shot " + (Snap "06-focus-test"))
+          L ("=== STEP 3b SEARCH BOX takes focus and filters ===")
+          $prs = PanelRect $p
+          if ($prs) {
+            $sx = [int](([int]$prs[0] + [int]$prs[2]) / 2)
+            $sy = [int]$prs[1] + 90
+            [G]::Click($sx, $sy); Start-Sleep -Milliseconds 700
+            $fgs = [G]::GetForegroundWindow()
+            L ("after search click foreground=" + $fgs + " isPanel=" + ($fgs -eq $panel) + " stillNotepad=" + ($fgs -eq $np.MainWindowHandle))
+            [Windows.Forms.SendKeys]::SendWait("cl"); Start-Sleep -Seconds 1
+            $s6b = (Snap "06b-search-cl").Split(' ')[0]
+            L ("shot " + (Crop $s6b "06b-search-cl-crop.png" ([int]$prs[0]) ([int]$prs[1]) ([int]$prs[2]-[int]$prs[0]) ([int]$prs[3]-[int]$prs[1])))
+            [Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep -Milliseconds 500
+            [Windows.Forms.SendKeys]::SendWait("{ESC}"); Start-Sleep -Milliseconds 500
+          } else { L "FAIL search test: no panel rect" }
           Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force
           if (-not [G]::IsWindowVisible($panel)) { [G]::Click($dx, $dy); Start-Sleep -Seconds 2 }
           L ("panel visible for idle=" + [G]::IsWindowVisible($panel))
@@ -310,7 +339,18 @@ jobs:
             }
             L ("seeded dotShape=" + $sh + " onDisk=" + ((Get-Content $cfgFile -Raw | ConvertFrom-Json).settings.dotShape) + " size=" + (Get-Item $cfgFile).Length)
             $sp = Start-Process $exe -PassThru
-            Start-Sleep -Seconds 6
+            $placed = $false
+            for ($w = 1; $w -le 20; $w++) {
+              Start-Sleep -Seconds 1
+              if ($sp.HasExited) { L ("shape " + $sh + ": process exited after " + $w + "s"); break }
+              $d2 = [G]::Find($sp.Id, "MDDot")
+              if ($d2 -ne [IntPtr]::Zero) {
+                $r2 = [G]::Rect($d2) -split ','
+                if (-not ([int]$r2[0] -eq 0 -and [int]$r2[1] -eq 0 -and [int]$r2[2] -eq 10)) { $placed = $true; break }
+              }
+            }
+            L ("shape " + $sh + " placed=" + $placed + " alive=" + (-not $sp.HasExited) + " after " + $w + "s")
+            if (-not $placed) { L ([G]::All($sp.Id)) }
             DotShot $sp ("shape-" + $sh)
           }
 
