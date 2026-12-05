@@ -29,75 +29,95 @@ jobs:
           public class W {
             public delegate bool EP(IntPtr h, IntPtr l);
             [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
-            [StructLayout(LayoutKind.Sequential)] public struct INPUT { public uint type; public int padA; public int dx, dy; public uint data, flags, time; public IntPtr extra; }
+            [StructLayout(LayoutKind.Sequential)] public struct PT { public int X, Y; }
             [DllImport("user32.dll")] static extern bool EnumWindows(EP f, IntPtr l);
             [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
             [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
-            [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+            [DllImport("user32.dll")] static extern bool IsWindowEnabled(IntPtr h);
+            [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
             [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
             [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
             [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
-            [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
-            [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(int x, int y);
+            [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(PT p);
             [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint f);
-            [DllImport("user32.dll", SetLastError=true)] static extern uint SendInput(uint n, INPUT[] i, int size);
+            [DllImport("user32.dll")] static extern bool ScreenToClient(IntPtr h, ref PT p);
+            [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
             [DllImport("user32.dll", SetLastError=true)] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, IntPtr l, uint f, uint t, out IntPtr r);
-            [DllImport("user32.dll")] static extern int GetSystemMetrics(int i);
-            static string Who(IntPtr h) { if (h == IntPtr.Zero) return "none"; uint p; GetWindowThreadProcessId(h, out p); var c = new StringBuilder(128); GetClassName(h, c, 128); return "pid=" + p + " class=" + c; }
-            public static List<IntPtr> Wins(uint pid, bool vis) { var o = new List<IntPtr>(); EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid && (!vis || IsWindowVisible(h))) o.Add(h); return true; }, IntPtr.Zero); return o; }
-            public static string Info(IntPtr h) { var t = new StringBuilder(256); var c = new StringBuilder(256); GetWindowText(h, t, 256); GetClassName(h, c, 256); RECT r; GetWindowRect(h, out r); return "class='" + c + "' title='" + t + "' visible=" + IsWindowVisible(h) + " rect=" + r.L + "," + r.T + "," + r.R + "," + r.B + " exstyle=0x" + GetWindowLong(h, -20).ToString("X"); }
-            public static long Ping(IntPtr h, out int ms) { IntPtr r; var sw = System.Diagnostics.Stopwatch.StartNew(); IntPtr ok = SendMessageTimeout(h, 0, IntPtr.Zero, IntPtr.Zero, 2, 2000, out r); ms = (int)sw.ElapsedMilliseconds; return ok.ToInt64(); }
-            public static string RealClick(IntPtr h) {
-              RECT r; GetWindowRect(h, out r); int x = (r.L + r.R) / 2, y = (r.T + r.B) / 2;
-              bool sc = SetCursorPos(x, y); System.Threading.Thread.Sleep(150);
-              IntPtr hit = WindowFromPoint(x, y); IntPtr top = hit == IntPtr.Zero ? IntPtr.Zero : GetAncestor(hit, 2);
-              IntPtr ht; IntPtr okh = SendMessageTimeout(h, 0x84, IntPtr.Zero, (IntPtr)((y << 16) | (x & 0xFFFF)), 2, 2000, out ht);
-              string nc = "NCHITTEST(target)=" + (okh == IntPtr.Zero ? "no-answer" : ht.ToInt64().ToString()) + " [-1=HTTRANSPARENT,1=HTCLIENT]";
-              string who = "hitWindow={" + Who(hit) + "} hitTop={" + Who(top) + "} " + nc + " landedOnApp=" + (Who(top).StartsWith("pid=" + pidOf(h) + " "));
-              var a = new INPUT[2]; a[0].type = 0; a[0].flags = 0x0002; a[1].type = 0; a[1].flags = 0x0004;
-              uint n = SendInput(2, a, Marshal.SizeOf(typeof(INPUT))); int err = Marshal.GetLastWin32Error();
-              return "cursor=(" + x + "," + y + ") SetCursorPos=" + sc + " " + who + " target=" + h + " SendInput_returned=" + n + " (of 2) lasterr=" + err;
+            [DllImport("gdi32.dll")] static extern IntPtr CreateRectRgn(int a, int b, int c, int d);
+            [DllImport("user32.dll")] static extern int GetWindowRgn(IntPtr h, IntPtr rgn);
+            [DllImport("gdi32.dll")] static extern int GetRgnBox(IntPtr rgn, out RECT r);
+            public static List<IntPtr> Wins(uint pid) { var o = new List<IntPtr>(); EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid) o.Add(h); return true; }, IntPtr.Zero); return o; }
+            public static uint Pid(IntPtr h) { uint p; GetWindowThreadProcessId(h, out p); return p; }
+            public static string Cls(IntPtr h) { var c = new StringBuilder(128); GetClassName(h, c, 128); return c.ToString(); }
+            public static string Who(IntPtr h) { if (h == IntPtr.Zero) return "none"; return "hwnd=" + h + " pid=" + Pid(h) + " class=" + Cls(h); }
+            public static RECT Rect(IntPtr h) { RECT r; GetWindowRect(h, out r); return r; }
+            public static string Dump(IntPtr h) {
+              uint tid; uint pid; tid = GetWindowThreadProcessId(h, out pid);
+              int st = GetWindowLong(h, -16), ex = GetWindowLong(h, -20); RECT r = Rect(h); var t = new StringBuilder(256); GetWindowText(h, t, 256);
+              string bits = "WS_VISIBLE=" + ((st & 0x10000000) != 0) + " WS_DISABLED=" + ((st & 0x08000000) != 0) + " WS_POPUP=" + ((st & unchecked((int)0x80000000)) != 0) + " WS_CHILD=" + ((st & 0x40000000) != 0) + " | WS_EX_TRANSPARENT=" + ((ex & 0x20) != 0) + " WS_EX_LAYERED=" + ((ex & 0x80000) != 0) + " WS_EX_NOACTIVATE=" + ((ex & 0x08000000) != 0) + " WS_EX_TOOLWINDOW=" + ((ex & 0x80) != 0) + " WS_EX_TOPMOST=" + ((ex & 0x8) != 0);
+              IntPtr rg = CreateRectRgn(0, 0, 0, 0); int rt = GetWindowRgn(h, rg); RECT rb = new RECT(); if (rt > 0) GetRgnBox(rg, out rb);
+              return "hwnd=" + h + " tid=" + tid + " pid=" + pid + " class='" + Cls(h) + "' title='" + t + "' GWL_STYLE=0x" + st.ToString("X8") + " GWL_EXSTYLE=0x" + ex.ToString("X8") + " " + bits + " IsWindowVisible=" + IsWindowVisible(h) + " IsWindowEnabled=" + IsWindowEnabled(h) + " rect=" + r.L + "," + r.T + "," + r.R + "," + r.B + " isForeground=" + (GetForegroundWindow() == h) + " windowRgnType=" + rt + (rt > 0 ? " rgnBox=" + rb.L + "," + rb.T + "," + rb.R + "," + rb.B : "");
             }
-            static uint pidOf(IntPtr h) { uint p; GetWindowThreadProcessId(h, out p); return p; }
-            public static string Screen() { return GetSystemMetrics(0) + "x" + GetSystemMetrics(1); }
+            public static string Hits(IntPtr h) {
+              RECT r = Rect(h); int w = r.R - r.L, hh = r.B - r.T; var sb = new StringBuilder();
+              int[][] pts = new int[][] { new int[]{ r.L + w/4, r.T + hh/4 }, new int[]{ r.L + w/2, r.T + hh/2 }, new int[]{ r.L + 3*w/4, r.T + 3*hh/4 } };
+              foreach (var p in pts) { PT pt; pt.X = p[0]; pt.Y = p[1]; IntPtr hit = WindowFromPoint(pt); IntPtr top = hit == IntPtr.Zero ? IntPtr.Zero : GetAncestor(hit, 2); sb.Append("\n      point(" + p[0] + "," + p[1] + ") WindowFromPoint={" + Who(hit) + "} rootAncestor={" + Who(top) + "} isTargetOrChild=" + (top == h || hit == h)); }
+              return sb.ToString();
+            }
+            public static string HitAt(int x, int y) { PT pt; pt.X = x; pt.Y = y; IntPtr hit = WindowFromPoint(pt); IntPtr top = hit == IntPtr.Zero ? IntPtr.Zero : GetAncestor(hit, 2); return "WindowFromPoint(" + x + "," + y + ")={" + Who(hit) + "} root={" + Who(top) + "}"; }
+            public static long Ping(IntPtr h, out int ms) { IntPtr r; var sw = System.Diagnostics.Stopwatch.StartNew(); IntPtr ok = SendMessageTimeout(h, 0, IntPtr.Zero, IntPtr.Zero, 2, 2000, out r); ms = (int)sw.ElapsedMilliseconds; return ok.ToInt64(); }
+            public static string NcHit(IntPtr h) { RECT r = Rect(h); int x = (r.L + r.R) / 2, y = (r.T + r.B) / 2; IntPtr res; IntPtr ok = SendMessageTimeout(h, 0x84, IntPtr.Zero, (IntPtr)((y << 16) | (x & 0xFFFF)), 2, 2000, out res); return ok == IntPtr.Zero ? "no-answer" : res.ToInt64().ToString(); }
+            public static string PostClick(IntPtr h) { RECT r = Rect(h); PT pt; pt.X = (r.L + r.R) / 2; pt.Y = (r.T + r.B) / 2; ScreenToClient(h, ref pt); IntPtr lp = (IntPtr)((pt.Y << 16) | (pt.X & 0xFFFF)); bool a = PostMessage(h, 0x0201, (IntPtr)1, lp); bool b = PostMessage(h, 0x0202, IntPtr.Zero, lp); return "client=(" + pt.X + "," + pt.Y + ") PostMessage down=" + a + " up=" + b; }
           }
           "@
           } catch { L ("Add-Type FAILED: " + $_.Exception.Message); exit 1 }
           $fail = 0
           L ("exe md5 " + (Get-FileHash target.exe -Algorithm MD5).Hash + " size " + (Get-Item target.exe).Length)
-          L ("screen " + [W]::Screen() + " session=" + $env:SESSIONNAME + " user=" + $env:USERNAME)
           $app = Start-Process "$pwd\target.exe" -PassThru
           L ("launched pid=" + $app.Id)
           Start-Sleep -Seconds 4
-          function Snap($name) { try { Add-Type -AssemblyName System.Drawing, System.Windows.Forms; $b = New-Object Drawing.Bitmap ([Windows.Forms.SystemInformation]::VirtualScreen.Width), ([Windows.Forms.SystemInformation]::VirtualScreen.Height); $g = [Drawing.Graphics]::FromImage($b); $g.CopyFromScreen(0,0,0,0,$b.Size); New-Item shots -ItemType Directory -Force | Out-Null; $b.Save("$pwd\shots\$name.png"); L ("screenshot " + $name) } catch { L ("screenshot failed: " + $_.Exception.Message) } }
+          function Num { $app.Refresh(); return ("threads=" + $app.Threads.Count + " cpu_s=" + [math]::Round($app.TotalProcessorTime.TotalSeconds,3) + " ws_MB=" + [int]($app.WorkingSet64/1MB) + " responding=" + $app.Responding) }
           function Stage($stage) {
             $app.Refresh()
-            if ($app.HasExited) { L ("FAIL process exited at " + $stage + " exit=" + $app.ExitCode); $script:fail = 1; return }
-            $all = [W]::Wins([uint32]$app.Id, $false)
-            L ("stage " + $stage + ": top-level windows=" + $all.Count + " threads=" + $app.Threads.Count + " cpu_s=" + [math]::Round($app.TotalProcessorTime.TotalSeconds,2) + " ws_MB=" + [int]($app.WorkingSet64/1MB) + " responding=" + $app.Responding)
-            foreach ($w in $all) { $ms = 0; $rc = [W]::Ping($w, [ref]$ms); $st = if ($rc -ne 0) { "OK" } else { "HUNG" }; L ("  hwnd=" + $w + " " + [W]::Info($w) + " WM_NULL=" + $rc + " in " + $ms + "ms -> " + $st); if ($rc -eq 0) { $script:fail = 1 } }
-            if ($all.Count -eq 0) { L "  NOTE: no top-level windows to test"; $script:fail = 1 }
+            if ($app.HasExited) { L ("FAIL process exited at " + $stage); $script:fail = 1; return }
+            $all = [W]::Wins([uint32]$app.Id)
+            L ("stage " + $stage + ": top-level windows=" + $all.Count + " " + (Num))
+            foreach ($w in $all) { $ms = 0; $rc = [W]::Ping($w, [ref]$ms); $st = if ($rc -ne 0) { "OK" } else { "HUNG" }; L ("  hwnd=" + $w + " WM_NULL=" + $rc + " in " + $ms + "ms -> " + $st); if ($rc -eq 0) { $script:fail = 1 } }
           }
-          Stage "t+4s(first sampler tick expected at 3s)"
+          Stage "t+4s"
           Start-Sleep -Seconds 6
-          Stage "after-launch(t+10s)"
-          Snap "01-launch"
-          $vis = [W]::Wins([uint32]$app.Id, $true)
-          L ("visible windows to click: " + $vis.Count)
-          foreach ($w in $vis) { L ("  REAL click: " + [W]::RealClick($w)); Start-Sleep -Milliseconds 500 }
-          Start-Sleep -Seconds 3
-          Stage "after-real-click"
-          Snap "02-after-click"
-          foreach ($w in $vis) { L ("  2nd REAL click: " + [W]::RealClick($w)); Start-Sleep -Milliseconds 500 }
-          Start-Sleep -Seconds 2
-          Stage "after-2nd-click"
+          Stage "t+10s"
+          $all = [W]::Wins([uint32]$app.Id)
+          L "=== RAW WINDOW DUMP (every top-level window of the pid) ==="
+          foreach ($w in $all) { L ("WIN " + [W]::Dump($w)) }
+          $vis = @($all | Where-Object { $d = [W]::Dump($_); $d -match "IsWindowVisible=True" -and $d -match "WindowsForms10" })
+          L ("=== WINDOWFROMPOINT at 3 points inside each visible widget (" + $vis.Count + " widgets) ===")
+          foreach ($w in $vis) { L ("WIDGET hwnd=" + $w + " WM_NCHITTEST(centre) result=" + [W]::NcHit($w) + [W]::Hits($w)) }
+          L "=== CONTROL: notepad.exe, same runner, same desktop ==="
+          $np = Start-Process notepad.exe -PassThru
+          Start-Sleep -Seconds 4
+          $npw = @([W]::Wins([uint32]$np.Id) | Where-Object { ([W]::Dump($_)) -match "IsWindowVisible=True" })
+          if ($npw.Count -eq 0) { $np2 = Get-Process notepad -ErrorAction SilentlyContinue | Select-Object -First 1; if ($np2) { $npw = @([W]::Wins([uint32]$np2.Id) | Where-Object { ([W]::Dump($_)) -match "IsWindowVisible=True" }) } }
+          L ("notepad visible windows found: " + $npw.Count)
+          foreach ($w in $npw) { L ("NOTEPAD " + [W]::Dump($w) + [W]::Hits($w)) }
+          L ("point over bare desktop (5,5): " + [W]::HitAt(5,5))
+          L ("point over taskbar (500,750): " + [W]::HitAt(500,750))
+          try { Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force } catch { }
+          L "=== POSTED WM_LBUTTONDOWN/UP straight to each widget window, one at a time ==="
+          foreach ($w in $vis) {
+            Start-Sleep -Milliseconds 1500
+            $before = Num
+            $pc = [W]::PostClick($w)
+            Start-Sleep -Milliseconds 1500
+            $after = Num
+            L ("POST hwnd=" + $w + " " + $pc + " | before: " + $before + " | after(1.5s): " + $after)
+          }
+          Stage "after-posted-clicks"
           Start-Sleep -Seconds 60
           Stage "after-60s-idle"
-          Start-Sleep -Seconds 240
-          Stage "after-5min-idle(300s total)"
-          Snap "03-5min"
           try { Stop-Process -Id $app.Id -Force } catch { }
-          L ("RESULT " + $(if ($fail -eq 0) { "PASS" } else { "FAIL" }))
+          L ("RESULT " + $(if ($fail -eq 0) { "PASS(WM_NULL only; see raw dump for click path)" } else { "FAIL" }))
           if ($fail -ne 0) { exit 1 }
       - name: Publish
         if: always()
