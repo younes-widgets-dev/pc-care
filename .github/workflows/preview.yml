@@ -92,6 +92,17 @@ jobs:
           $app = Start-Process "$pwd\out\PCCare.exe" -PassThru
           L ("launched pid=" + $app.Id)
           Start-Sleep -Seconds 10
+          $wins = @()
+          $pipeResp = ""
+          try {
+            $pipe = New-Object System.IO.Pipes.NamedPipeClientStream(".", "InstinctApps-PCCare", [System.IO.Pipes.PipeDirection]::InOut)
+            $pipe.Connect(5000)
+            $pw = New-Object System.IO.StreamWriter($pipe); $pw.AutoFlush = $true
+            $pr = New-Object System.IO.StreamReader($pipe)
+            $pw.WriteLine("do show"); $pipeResp = $pr.ReadLine(); $pipe.Dispose()
+          } catch { $pipeResp = "PIPE ERROR " + $_.Exception.Message }
+          L ("sent 'do show' over pipe, response: " + $pipeResp)
+          Start-Sleep -Seconds 4
           $wins = [W]::Wins([uint32]$app.Id, $true)
           L ("visible top-level windows of pid: " + $wins.Count)
           if ($wins.Count -eq 0) { L "FAIL no visible main window"; $fail = 1 }
