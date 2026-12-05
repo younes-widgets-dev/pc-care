@@ -1,0 +1,50 @@
+name: preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [wip]
+permissions:
+  contents: write
+jobs:
+  preview:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack source
+        shell: pwsh
+        run: |
+          if (Test-Path pc-src.zip) { Expand-Archive pc-src.zip -DestinationPath . -Force; Write-Host "unpacked pc-src.zip" } else { Write-Host "no pc-src.zip, building what is in the repo" }
+      - name: Build
+        shell: pwsh
+        run: |
+          dotnet build PCCare.csproj -c Release -o out 2>&1 | Tee-Object -FilePath build.log
+          Write-Host "exit=$LASTEXITCODE"
+      - name: Shots
+        shell: pwsh
+        run: |
+          New-Item shots -ItemType Directory -Force | Out-Null
+          if (Test-Path out\PCCare.exe) {
+            $p = Start-Process "$pwd\out\PCCare.exe" -ArgumentList "--shots","$pwd\shots" -PassThru
+            if (-not $p.WaitForExit(300000)) { Write-Host "shots TIMEOUT"; $p | Stop-Process -Force }
+            $p2 = Start-Process "$pwd\out\PCCare.exe" -ArgumentList "--shots","$pwd\shots\sample","sample" -PassThru
+            if (-not $p2.WaitForExit(180000)) { Write-Host "sample TIMEOUT"; $p2 | Stop-Process -Force }
+          }
+          Get-ChildItem shots -Recurse -File | ForEach-Object { Write-Host ("shot " + $_.Name + " " + $_.Length) }
+          Get-Content "$env:APPDATA\PCCare\log.txt" -ErrorAction SilentlyContinue | Select-Object -Last 40
+      - name: Publish preview branch
+        if: always()
+        shell: pwsh
+        run: |
+          $dir = "$env:RUNNER_TEMP\prev"
+          New-Item $dir -ItemType Directory -Force | Out-Null
+          Set-Location $dir
+          git init -q
+          git checkout -q -b preview
+          git config user.email "pc-care@users.noreply.github.com"
+          git config user.name "pc-care preview"
+          Copy-Item "$env:GITHUB_WORKSPACE\build.log" . -ErrorAction SilentlyContinue
+          Copy-Item "$env:GITHUB_WORKSPACE\shots" . -Recurse -ErrorAction SilentlyContinue
+          Copy-Item "$env:GITHUB_WORKSPACE\out\PCCare.exe" . -ErrorAction SilentlyContinue
+          git add -A
+          git commit -q -m "preview $env:GITHUB_SHA" --allow-empty
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" preview
