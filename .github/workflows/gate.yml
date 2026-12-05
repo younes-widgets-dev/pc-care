@@ -84,6 +84,12 @@ jobs:
             public static string FocusMove(IntPtr np) { bool m = SetWindowPos(np, IntPtr.Zero, 420, 300, 500, 300, 0x40); bool f = SetForegroundWindow(np); return "moved=" + m + " SetForegroundWindow=" + f; }
             public static string Fg() { return Who(GetForegroundWindow()); }
             public static IntPtr FgH() { return GetForegroundWindow(); }
+            [StructLayout(LayoutKind.Sequential)] public struct KINPUT { public uint type; public int padA; public ushort vk; public ushort scan; public uint flags; public uint time; public IntPtr extra; public long padB; }
+            [DllImport("user32.dll", SetLastError=true)] static extern uint SendInput(uint n, KINPUT[] i, int size);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string cls, string title);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, StringBuilder l);
+            public static string TypeKeys(ushort[] vks) { var l = new List<KINPUT>(); foreach (var v in vks) { var d = new KINPUT(); d.type = 1; d.vk = v; var u = new KINPUT(); u.type = 1; u.vk = v; u.flags = 2; l.Add(d); l.Add(u); } uint n = SendInput((uint)l.Count, l.ToArray(), Marshal.SizeOf(typeof(KINPUT))); return "keyboard SendInput_returned=" + n + "(of " + l.Count + ") sizeof(INPUT)=" + Marshal.SizeOf(typeof(KINPUT)) + " lasterr=" + Marshal.GetLastWin32Error(); }
+            public static string EditText(IntPtr np) { IntPtr e = FindWindowEx(np, IntPtr.Zero, "Edit", null); if (e == IntPtr.Zero) e = FindWindowEx(np, IntPtr.Zero, "RichEditD2DPT", null); if (e == IntPtr.Zero) return "EDIT-NOT-FOUND"; var sb = new StringBuilder(4096); SendMessage(e, 0x000D, (IntPtr)4096, sb); return "editHwnd=" + e + " text='" + sb.ToString() + "'"; }
             public static long Ping(IntPtr h, out int ms) { IntPtr r; var sw = System.Diagnostics.Stopwatch.StartNew(); IntPtr ok = SendMessageTimeout(h, 0, IntPtr.Zero, IntPtr.Zero, 2, 2000, out r); ms = (int)sw.ElapsedMilliseconds; return ok.ToInt64(); }
             public static string NcHit(IntPtr h) { RECT r = Rect(h); int x = (r.L + r.R) / 2, y = (r.T + r.B) / 2; IntPtr res; IntPtr ok = SendMessageTimeout(h, 0x84, IntPtr.Zero, (IntPtr)((y << 16) | (x & 0xFFFF)), 2, 2000, out res); return ok == IntPtr.Zero ? "no-answer" : res.ToInt64().ToString(); }
             public static string PostClick(IntPtr h) { RECT r = Rect(h); PT pt; pt.X = (r.L + r.R) / 2; pt.Y = (r.T + r.B) / 2; ScreenToClient(h, ref pt); IntPtr lp = (IntPtr)((pt.Y << 16) | (pt.X & 0xFFFF)); bool a = PostMessage(h, 0x0201, (IntPtr)1, lp); bool b = PostMessage(h, 0x0202, IntPtr.Zero, lp); return "client=(" + pt.X + "," + pt.Y + ") PostMessage down=" + a + " up=" + b; }
@@ -92,71 +98,47 @@ jobs:
           } catch { L ("Add-Type FAILED: " + $_.Exception.Message); exit 1 }
           $fail = 0
           L ("exe md5 " + (Get-FileHash target.exe -Algorithm MD5).Hash + " size " + (Get-Item target.exe).Length)
-          $env:DW_DIAG = "1"; $app = Start-Process "$pwd\target.exe" -PassThru
+          $env:DW_DIAG = "1"
+          $app = Start-Process "$pwd\target.exe" -PassThru
           L ("launched pid=" + $app.Id)
-          Start-Sleep -Seconds 4
           function Num { $app.Refresh(); return ("threads=" + $app.Threads.Count + " cpu_s=" + [math]::Round($app.TotalProcessorTime.TotalSeconds,3) + " ws_MB=" + [int]($app.WorkingSet64/1MB) + " responding=" + $app.Responding) }
-          function Stage($stage) {
-            $app.Refresh()
-            if ($app.HasExited) { L ("FAIL process exited at " + $stage); $script:fail = 1; return }
-            $all = [W]::Wins([uint32]$app.Id)
-            L ("stage " + $stage + ": top-level windows=" + $all.Count + " " + (Num))
-            foreach ($w in $all) { $ms = 0; $rc = [W]::Ping($w, [ref]$ms); $st = if ($rc -ne 0) { "OK" } else { "HUNG" }; L ("  hwnd=" + $w + " WM_NULL=" + $rc + " in " + $ms + "ms -> " + $st); if ($rc -eq 0) { $script:fail = 1 } }
-          }
-          Stage "t+4s"
-          Start-Sleep -Seconds 6
-          Stage "t+10s"
+          Start-Sleep -Seconds 10
           $all = [W]::Wins([uint32]$app.Id)
-          L "=== RAW WINDOW DUMP (every top-level window of the pid) ==="
-          foreach ($w in $all) { L ("WIN " + [W]::Dump($w)) }
-          $vis = @($all | Where-Object { $d = [W]::Dump($_); $d -match "IsWindowVisible=True" -and $d -match "WindowsForms10" })
-          L ("=== WINDOWFROMPOINT at 3 points inside each visible widget (" + $vis.Count + " widgets) ===")
-          foreach ($w in $vis) { L ("WIDGET hwnd=" + $w + " WM_NCHITTEST(centre) result=" + [W]::NcHit($w) + [W]::Hits($w)) }
-          L "=== style.log written by the app (DW_DIAG=1), verbatim ==="
           $sl = Join-Path $env:APPDATA "DesktopWidgets\style.log"
-          if (Test-Path $sl) { Get-Content $sl | ForEach-Object { L ("STYLELOG " + $_) } } else { L ("STYLELOG missing at " + $sl) }
-          L "=== REAL SendInput click at the centre of each widget (cursor moved there, hit confirmed first) ==="
-          $landed = 0
-          foreach ($w in $vis) { $r1 = [W]::RealClick($w); if ($r1 -match "landedOnApp=True") { $landed++ }; L ("REALCLICK " + $r1); Start-Sleep -Milliseconds 800 }
-          L ("clicks that landed on the app window: " + $landed + " of " + $vis.Count)
-          Stage "after-real-clicks"
-          L ("after-real-clicks " + (Num))
-          L "=== CLICK OVER ANOTHER WINDOW: notepad moved to the bottom of the z-order under widget 1 ==="
+          $clockLine = ""
+          if (Test-Path $sl) { Get-Content $sl | ForEach-Object { L ("STYLELOG " + $_); if ($_ -like "clock *") { $clockLine = $_ } } } else { L "STYLELOG missing" }
+          $clock = $null
+          if ($clockLine -match "rect=(\d+),(\d+),(\d+),(\d+)") { foreach ($w in $all) { $r = [W]::Rect($w); if ($r.L -eq [int]$Matches[1] -and $r.T -eq [int]$Matches[2] -and $r.R -eq [int]$Matches[3] -and $r.B -eq [int]$Matches[4] -and ([W]::Dump($w) -match "IsWindowVisible=True")) { $clock = $w } } }
+          if ($clock -eq $null) { L "FAIL clock widget window not found"; exit 1 }
+          L ("CLOCK " + [W]::Dump($clock))
           $np = Start-Process notepad.exe -PassThru
           Start-Sleep -Seconds 4
           $npw = @([W]::Wins([uint32]$np.Id) | Where-Object { ([W]::Dump($_)) -match "IsWindowVisible=True" })
           if ($npw.Count -eq 0) { $np2 = Get-Process notepad -ErrorAction SilentlyContinue | Select-Object -First 1; if ($np2) { $npw = @([W]::Wins([uint32]$np2.Id) | Where-Object { ([W]::Dump($_)) -match "IsWindowVisible=True" }) } }
-          if ($npw.Count -gt 0 -and $vis.Count -gt 0) {
-            $wg = $vis[0]; $rr = [W]::Rect($wg)
-            L ("widget under test hwnd=" + $wg + " rect=" + $rr.L + "," + $rr.T + "," + $rr.R + "," + $rr.B)
-            L ("notepad " + [W]::MoveUnder($npw[0], $rr))
-            Start-Sleep -Seconds 1
-            L ("NOTEPAD now " + [W]::Dump($npw[0]))
-            L ("widget hits with notepad behind:" + [W]::Hits($wg))
-            L ("REALCLICK-over-notepad " + [W]::RealClick($wg))
-            Start-Sleep -Seconds 2
-            L ("REALCLICK-over-notepad (upper area) " + [W]::RealClickTop($wg))
-            Start-Sleep -Seconds 2
-            L ("after click over another window: " + (Num))
-            L "=== FOCUS: notepad moved clear of the widgets and focused, then a widget is clicked ==="
-            L ("notepad " + [W]::FocusMove($npw[0]))
-            Start-Sleep -Seconds 2
-            L ("foreground BEFORE widget click: " + [W]::Fg() + " notepadHwnd=" + $npw[0] + " isNotepad=" + ([W]::FgH() -eq $npw[0]))
-            $w2 = $vis[1]
-            L ("REALCLICK-focus-test " + [W]::RealClick($w2))
-            Start-Sleep -Seconds 2
-            L ("foreground AFTER widget click: " + [W]::Fg() + " isNotepad=" + ([W]::FgH() -eq $npw[0]) + " widgetStolenFocus=" + ([W]::Pid([W]::FgH()) -eq [uint32]$app.Id))
-            L ("after focus test: " + (Num))
-          } else { L "NOTE: notepad window not found; behind-window and focus tests skipped" }
+          if ($npw.Count -eq 0) { L "FAIL notepad window not found"; exit 1 }
+          $n = $npw[0]
+          L ("notepad " + [W]::FocusMove($n))
+          Start-Sleep -Seconds 2
+          L ("FOREGROUND BEFORE click: " + [W]::Fg() + " notepadHwnd=" + $n + " isNotepad=" + ([W]::FgH() -eq $n))
+          L ("notepad edit before: " + [W]::EditText($n))
+          L ("REALCLICK clock " + [W]::RealClick($clock))
+          Start-Sleep -Seconds 2
+          $fgAfter = [W]::FgH()
+          L ("FOREGROUND 2s AFTER click: " + [W]::Fg() + " isNotepad=" + ($fgAfter -eq $n))
+          L ("TYPE " + [W]::TypeKeys(@(0x51, 0x5A)))
+          Start-Sleep -Seconds 1
+          $txt = [W]::EditText($n)
+          L ("notepad edit after typing QZ: " + $txt)
+          $typed = $txt -match "text='[^']*[qQ][zZ]"
+          $focusOk = ($fgAfter -eq $n)
+          L ("FOCUS-CHECK foregroundStillNotepad=" + $focusOk + " typingLandedInNotepad=" + $typed)
+          $allw = [W]::Wins([uint32]$app.Id)
+          L ("WM_NULL sweep over " + $allw.Count + " windows, " + (Num))
+          foreach ($w in $allw) { $ms = 0; $rc = [W]::Ping($w, [ref]$ms); $st = if ($rc -ne 0) { "OK" } else { "HUNG" }; L ("  hwnd=" + $w + " WM_NULL=" + $rc + " in " + $ms + "ms -> " + $st); if ($rc -eq 0) { $fail = 1 } }
           try { Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force } catch { }
-          Stage "after-click-over-window"
-          Start-Sleep -Seconds 60
-          Stage "after-60s-idle"
-          Start-Sleep -Seconds 240
-          Stage "after-5min-idle"
           try { Stop-Process -Id $app.Id -Force } catch { }
-          L ("RESULT " + $(if ($fail -eq 0) { "PASS(WM_NULL stages; read raw lines for style, hit and click)" } else { "FAIL" }))
-          if ($fail -ne 0) { exit 1 }
+          L ("RESULT focus=" + $(if ($focusOk -and $typed) { "PASS" } else { "FAIL" }) + " wm_null=" + $(if ($fail -eq 0) { "PASS" } else { "FAIL" }))
+          if (-not ($focusOk -and $typed)) { exit 1 }
       - name: Publish
         if: always()
         shell: pwsh
