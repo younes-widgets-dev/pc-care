@@ -66,6 +66,24 @@ jobs:
               return sb.ToString();
             }
             public static string HitAt(int x, int y) { PT pt; pt.X = x; pt.Y = y; IntPtr hit = WindowFromPoint(pt); IntPtr top = hit == IntPtr.Zero ? IntPtr.Zero : GetAncestor(hit, 2); return "WindowFromPoint(" + x + "," + y + ")={" + Who(hit) + "} root={" + Who(top) + "}"; }
+            [StructLayout(LayoutKind.Sequential)] public struct INPUT { public uint type; public int padA; public int dx, dy; public uint data, flags, time; public IntPtr extra; }
+            [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+            [DllImport("user32.dll", SetLastError=true)] static extern uint SendInput(uint n, INPUT[] i, int size);
+            [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+            public static string MoveUnder(IntPtr np, RECT r) { bool a = SetWindowPos(np, (IntPtr)1, r.L - 20, r.T - 20, (r.R - r.L) + 40, (r.B - r.T) + 40, 0x10); return "SetWindowPos(HWND_BOTTOM)=" + a; }
+            public static string RealClickAt(IntPtr h, int x, int y) {
+              bool sc = SetCursorPos(x, y); System.Threading.Thread.Sleep(200);
+              PT pt; pt.X = x; pt.Y = y; IntPtr hit = WindowFromPoint(pt); IntPtr top = hit == IntPtr.Zero ? IntPtr.Zero : GetAncestor(hit, 2);
+              var a = new INPUT[2]; a[0].type = 0; a[0].flags = 0x0002; a[1].type = 0; a[1].flags = 0x0004;
+              uint n = SendInput(2, a, Marshal.SizeOf(typeof(INPUT))); int err = Marshal.GetLastWin32Error();
+              return "cursor=(" + x + "," + y + ") SetCursorPos=" + sc + " WindowFromPoint={" + Who(hit) + "} root={" + Who(top) + "} target=" + h + " landedOnApp=" + (top == h || hit == h) + " SendInput_returned=" + n + "(of 2) lasterr=" + err;
+            }
+            public static string RealClick(IntPtr h) { RECT r = Rect(h); return RealClickAt(h, (r.L + r.R) / 2, (r.T + r.B) / 2); }
+            public static string RealClickTop(IntPtr h) { RECT r = Rect(h); return RealClickAt(h, (r.L + r.R) / 2, r.T + 30); }
+            [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+            public static string FocusMove(IntPtr np) { bool m = SetWindowPos(np, IntPtr.Zero, 420, 300, 500, 300, 0x40); bool f = SetForegroundWindow(np); return "moved=" + m + " SetForegroundWindow=" + f; }
+            public static string Fg() { return Who(GetForegroundWindow()); }
+            public static IntPtr FgH() { return GetForegroundWindow(); }
             public static long Ping(IntPtr h, out int ms) { IntPtr r; var sw = System.Diagnostics.Stopwatch.StartNew(); IntPtr ok = SendMessageTimeout(h, 0, IntPtr.Zero, IntPtr.Zero, 2, 2000, out r); ms = (int)sw.ElapsedMilliseconds; return ok.ToInt64(); }
             public static string NcHit(IntPtr h) { RECT r = Rect(h); int x = (r.L + r.R) / 2, y = (r.T + r.B) / 2; IntPtr res; IntPtr ok = SendMessageTimeout(h, 0x84, IntPtr.Zero, (IntPtr)((y << 16) | (x & 0xFFFF)), 2, 2000, out res); return ok == IntPtr.Zero ? "no-answer" : res.ToInt64().ToString(); }
             public static string PostClick(IntPtr h) { RECT r = Rect(h); PT pt; pt.X = (r.L + r.R) / 2; pt.Y = (r.T + r.B) / 2; ScreenToClient(h, ref pt); IntPtr lp = (IntPtr)((pt.Y << 16) | (pt.X & 0xFFFF)); bool a = PostMessage(h, 0x0201, (IntPtr)1, lp); bool b = PostMessage(h, 0x0202, IntPtr.Zero, lp); return "client=(" + pt.X + "," + pt.Y + ") PostMessage down=" + a + " up=" + b; }
@@ -74,7 +92,7 @@ jobs:
           } catch { L ("Add-Type FAILED: " + $_.Exception.Message); exit 1 }
           $fail = 0
           L ("exe md5 " + (Get-FileHash target.exe -Algorithm MD5).Hash + " size " + (Get-Item target.exe).Length)
-          $app = Start-Process "$pwd\target.exe" -PassThru
+          $env:DW_DIAG = "1"; $app = Start-Process "$pwd\target.exe" -PassThru
           L ("launched pid=" + $app.Id)
           Start-Sleep -Seconds 4
           function Num { $app.Refresh(); return ("threads=" + $app.Threads.Count + " cpu_s=" + [math]::Round($app.TotalProcessorTime.TotalSeconds,3) + " ws_MB=" + [int]($app.WorkingSet64/1MB) + " responding=" + $app.Responding) }
@@ -94,30 +112,50 @@ jobs:
           $vis = @($all | Where-Object { $d = [W]::Dump($_); $d -match "IsWindowVisible=True" -and $d -match "WindowsForms10" })
           L ("=== WINDOWFROMPOINT at 3 points inside each visible widget (" + $vis.Count + " widgets) ===")
           foreach ($w in $vis) { L ("WIDGET hwnd=" + $w + " WM_NCHITTEST(centre) result=" + [W]::NcHit($w) + [W]::Hits($w)) }
-          L "=== CONTROL: notepad.exe, same runner, same desktop ==="
+          L "=== style.log written by the app (DW_DIAG=1), verbatim ==="
+          $sl = Join-Path $env:APPDATA "DesktopWidgets\style.log"
+          if (Test-Path $sl) { Get-Content $sl | ForEach-Object { L ("STYLELOG " + $_) } } else { L ("STYLELOG missing at " + $sl) }
+          L "=== REAL SendInput click at the centre of each widget (cursor moved there, hit confirmed first) ==="
+          $landed = 0
+          foreach ($w in $vis) { $r1 = [W]::RealClick($w); if ($r1 -match "landedOnApp=True") { $landed++ }; L ("REALCLICK " + $r1); Start-Sleep -Milliseconds 800 }
+          L ("clicks that landed on the app window: " + $landed + " of " + $vis.Count)
+          Stage "after-real-clicks"
+          L ("after-real-clicks " + (Num))
+          L "=== CLICK OVER ANOTHER WINDOW: notepad moved to the bottom of the z-order under widget 1 ==="
           $np = Start-Process notepad.exe -PassThru
           Start-Sleep -Seconds 4
           $npw = @([W]::Wins([uint32]$np.Id) | Where-Object { ([W]::Dump($_)) -match "IsWindowVisible=True" })
           if ($npw.Count -eq 0) { $np2 = Get-Process notepad -ErrorAction SilentlyContinue | Select-Object -First 1; if ($np2) { $npw = @([W]::Wins([uint32]$np2.Id) | Where-Object { ([W]::Dump($_)) -match "IsWindowVisible=True" }) } }
-          L ("notepad visible windows found: " + $npw.Count)
-          foreach ($w in $npw) { L ("NOTEPAD " + [W]::Dump($w) + [W]::Hits($w)) }
-          L ("point over bare desktop (5,5): " + [W]::HitAt(5,5))
-          L ("point over taskbar (500,750): " + [W]::HitAt(500,750))
+          if ($npw.Count -gt 0 -and $vis.Count -gt 0) {
+            $wg = $vis[0]; $rr = [W]::Rect($wg)
+            L ("widget under test hwnd=" + $wg + " rect=" + $rr.L + "," + $rr.T + "," + $rr.R + "," + $rr.B)
+            L ("notepad " + [W]::MoveUnder($npw[0], $rr))
+            Start-Sleep -Seconds 1
+            L ("NOTEPAD now " + [W]::Dump($npw[0]))
+            L ("widget hits with notepad behind:" + [W]::Hits($wg))
+            L ("REALCLICK-over-notepad " + [W]::RealClick($wg))
+            Start-Sleep -Seconds 2
+            L ("REALCLICK-over-notepad (upper area) " + [W]::RealClickTop($wg))
+            Start-Sleep -Seconds 2
+            L ("after click over another window: " + (Num))
+            L "=== FOCUS: notepad moved clear of the widgets and focused, then a widget is clicked ==="
+            L ("notepad " + [W]::FocusMove($npw[0]))
+            Start-Sleep -Seconds 2
+            L ("foreground BEFORE widget click: " + [W]::Fg() + " notepadHwnd=" + $npw[0] + " isNotepad=" + ([W]::FgH() -eq $npw[0]))
+            $w2 = $vis[1]
+            L ("REALCLICK-focus-test " + [W]::RealClick($w2))
+            Start-Sleep -Seconds 2
+            L ("foreground AFTER widget click: " + [W]::Fg() + " isNotepad=" + ([W]::FgH() -eq $npw[0]) + " widgetStolenFocus=" + ([W]::Pid([W]::FgH()) -eq [uint32]$app.Id))
+            L ("after focus test: " + (Num))
+          } else { L "NOTE: notepad window not found; behind-window and focus tests skipped" }
           try { Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force } catch { }
-          L "=== POSTED WM_LBUTTONDOWN/UP straight to each widget window, one at a time ==="
-          foreach ($w in $vis) {
-            Start-Sleep -Milliseconds 1500
-            $before = Num
-            $pc = [W]::PostClick($w)
-            Start-Sleep -Milliseconds 1500
-            $after = Num
-            L ("POST hwnd=" + $w + " " + $pc + " | before: " + $before + " | after(1.5s): " + $after)
-          }
-          Stage "after-posted-clicks"
+          Stage "after-click-over-window"
           Start-Sleep -Seconds 60
           Stage "after-60s-idle"
+          Start-Sleep -Seconds 240
+          Stage "after-5min-idle"
           try { Stop-Process -Id $app.Id -Force } catch { }
-          L ("RESULT " + $(if ($fail -eq 0) { "PASS(WM_NULL only; see raw dump for click path)" } else { "FAIL" }))
+          L ("RESULT " + $(if ($fail -eq 0) { "PASS(WM_NULL stages; read raw lines for style, hit and click)" } else { "FAIL" }))
           if ($fail -ne 0) { exit 1 }
       - name: Publish
         if: always()
