@@ -24,7 +24,7 @@ jobs:
         run: |
           $log = Join-Path $pwd "gate.txt"
           function L($m) { $line = (Get-Date -Format "HH:mm:ss") + " " + $m; Write-Host $line; Add-Content -Path $log -Value $line }
-          Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @"
+          try { Add-Type -TypeDefinition @"
           using System; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Text;
           public class W {
             public delegate bool EP(IntPtr h, IntPtr l);
@@ -57,6 +57,7 @@ jobs:
             public static string Screen() { return GetSystemMetrics(0) + "x" + GetSystemMetrics(1); }
           }
           "@
+          } catch { L ("Add-Type FAILED: " + $_.Exception.Message); exit 1 }
           $fail = 0
           L ("exe md5 " + (Get-FileHash target.exe -Algorithm MD5).Hash + " size " + (Get-Item target.exe).Length)
           L ("screen " + [W]::Screen() + " session=" + $env:SESSIONNAME + " user=" + $env:USERNAME)
