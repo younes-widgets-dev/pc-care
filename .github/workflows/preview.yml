@@ -42,6 +42,8 @@ jobs:
             if (-not $p2.WaitForExit(180000)) { Write-Host "sample TIMEOUT"; $p2 | Stop-Process -Force }
             $p3 = Start-Process "$pwd\out\PCCare.exe" -ArgumentList "--shots","$pwd\shots\s125","sample","1.25" -PassThru
             if (-not $p3.WaitForExit(180000)) { Write-Host "s125 TIMEOUT"; $p3 | Stop-Process -Force }
+            $p4 = Start-Process "$pwd\out\PCCare.exe" -ArgumentList "--shots","$pwd\shots\narrow","sample","0.82" -PassThru
+            if (-not $p4.WaitForExit(180000)) { Write-Host "narrow TIMEOUT"; $p4 | Stop-Process -Force }
           }
           Get-ChildItem shots -Recurse -File | ForEach-Object { Write-Host ("shot " + $_.Name + " " + $_.Length) }
       - name: Status channel
