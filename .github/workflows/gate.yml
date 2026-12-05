@@ -191,6 +191,19 @@ jobs:
             return $verdict
           }
           L ("exe md5 " + (Get-FileHash target.exe -Algorithm MD5).Hash + " size " + (Get-Item target.exe).Length)
+          function Num { $app.Refresh(); if ($app.HasExited) { return "PROCESS EXITED code=" + $app.ExitCode }; return ("threads=" + $app.Threads.Count + " cpu_s=" + [math]::Round($app.TotalProcessorTime.TotalSeconds,3) + " ws_MB=" + [int]($app.WorkingSet64/1MB) + " responding=" + $app.Responding) }
+          function Sweep($stage) {
+            $app.Refresh()
+            if ($app.HasExited) { L ("STAGE " + $stage + ": PROCESS EXITED code=" + $app.ExitCode); return }
+            $all = [W]::Wins([uint32]$app.Id)
+            L ("STAGE " + $stage + ": alive, top-level windows=" + $all.Count + " " + (Num))
+            foreach ($w in $all) { $ms = 0; $rc = [W]::Ping($w, [ref]$ms); $st = if ($rc -ne 0) { "OK" } else { "HUNG" }; L ("  hwnd=" + $w + " class=" + [W]::Cls($w) + " visible=" + ([W]::Dump($w) -match 'IsWindowVisible=True') + " WM_NULL=" + $rc + " in " + $ms + "ms -> " + $st); if ($rc -eq 0) { $script:fail = 1 } }
+          }
+          function MouseTest($label) {
+            $ok = $true
+            foreach ($pt in @(@(200,200),@(600,400))) { $r = [W]::MoveAbs($pt[0], $pt[1]); L ("  " + $label + " " + $r); if (-not [W]::CursorAt($pt[0], $pt[1])) { $ok = $false } }
+            if (-not $ok) { L "HARD FAIL: cursor did not follow SendInput while the hook is installed"; [void](SnapTo "$pwd\shots\cursor-stuck.png"); try { Stop-Process -Id $app.Id -Force } catch { }; L "RESULT HARD FAIL cursor stopped responding"; exit 1 }
+          }
           $app = Start-Process "$pwd\target.exe" -PassThru
           L ("launched pid=" + $app.Id)
           Start-Sleep -Seconds 10
