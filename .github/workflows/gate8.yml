@@ -1,0 +1,235 @@
+name: gate8
+on:
+  push:
+    branches: [wip]
+    paths: ['.github/workflows/gate8.yml']
+permissions:
+  contents: write
+jobs:
+  gate8:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Assemble source zip
+        shell: pwsh
+        run: |
+          $parts = Get-ChildItem g6 -Filter 'src*.b64' | Sort-Object Name
+          $b64 = ($parts | ForEach-Object { (Get-Content $_.FullName -Raw) -replace '\s','' }) -join ''
+          [IO.File]::WriteAllBytes("$pwd\src.zip", [Convert]::FromBase64String($b64))
+          Write-Host ("zip=" + (Get-Item src.zip).Length + " md5=" + (Get-FileHash src.zip -Algorithm MD5).Hash)
+          Expand-Archive src.zip -DestinationPath src -Force
+
+      - name: Go build on the runner
+        shell: pwsh
+        run: |
+          go version
+          if (Test-Path src\dotpanel\go.mod) { Set-Location src\dotpanel } else { Set-Location src }
+          $env:CGO_ENABLED = "0"
+          go build -trimpath -buildvcs=false -ldflags "-H=windowsgui" -o "$env:GITHUB_WORKSPACE\MagedDesk.exe" .
+          if ($LASTEXITCODE -ne 0) { Write-Host "GO BUILD FAILED exit=$LASTEXITCODE"; exit 1 }
+          $f = Get-Item "$env:GITHUB_WORKSPACE\MagedDesk.exe"
+          Write-Host ("BUILT size=" + $f.Length + " md5=" + (Get-FileHash $f.FullName -Algorithm MD5).Hash)
+
+      - name: Gate8 harness
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $log = Join-Path $pwd "gate8.txt"
+          function L($m) { $line = (Get-Date -Format "HH:mm:ss") + " " + $m; Write-Host $line; Add-Content -Path $log -Value $line }
+          Add-Type -AssemblyName System.Drawing, System.Windows.Forms
+          Add-Type -TypeDefinition @"
+          using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
+          public class G {
+            public delegate bool EP(IntPtr h, IntPtr l);
+            [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L,T,R,B; }
+            [DllImport("user32.dll")] static extern bool EnumWindows(EP f, IntPtr l);
+            [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+            [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindowW(string c, string t);
+            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+            [DllImport("user32.dll", SetLastError=true)] public static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, IntPtr l, uint f, uint t, out IntPtr r);
+            [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+            [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+            [DllImport("user32.dll")] public static extern void mouse_event(uint f, int dx, int dy, uint d, IntPtr e);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string c, string t);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr SendMessageW(IntPtr h, uint m, IntPtr w, StringBuilder l);
+            public static string Cls(IntPtr h){ var c=new StringBuilder(256); GetClassName(h,c,256); return c.ToString(); }
+            public static string Txt(IntPtr h){ var t=new StringBuilder(256); GetWindowText(h,t,256); return t.ToString(); }
+            public static string Rect(IntPtr h){ RECT r; if(!GetWindowRect(h,out r)) return "norect"; return r.L+","+r.T+","+r.R+","+r.B; }
+            public static int Ping(IntPtr h, out int ms){ IntPtr r; var sw=System.Diagnostics.Stopwatch.StartNew(); IntPtr ok=SendMessageTimeout(h,0,IntPtr.Zero,IntPtr.Zero,2,3000,out r); ms=(int)sw.ElapsedMilliseconds; return ok.ToInt32(); }
+            public static void Wheel(int notches){ mouse_event(0x0800, 0, 0, (uint)(notches*120), IntPtr.Zero); }
+            public static void Move(int x,int y){ SetCursorPos(x,y); }
+            public static void Click(int x,int y){ SetCursorPos(x,y); System.Threading.Thread.Sleep(150); mouse_event(0x0002,0,0,0,IntPtr.Zero); System.Threading.Thread.Sleep(80); mouse_event(0x0004,0,0,0,IntPtr.Zero); }
+            public static string Snap2(uint pid){ var sb=new StringBuilder(); EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p); if(p==pid){ sb.Append(Cls(h)+"|"+Txt(h)+"|visible="+IsWindowVisible(h)+"|"+Rect(h)+"\n"); } return true; }, IntPtr.Zero); return sb.ToString(); }
+            public static string All(uint pid){ var sb=new StringBuilder(); EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p); if(p==pid) sb.Append("hwnd="+h+" class='"+Cls(h)+"' title='"+Txt(h)+"' visible="+IsWindowVisible(h)+" rect="+Rect(h)+"\n"); return true; }, IntPtr.Zero); return sb.ToString(); }
+            public static IntPtr Find(uint pid, string cls){ IntPtr res=IntPtr.Zero; EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p); if(p==pid && Cls(h)==cls){ res=h; return false; } return true; }, IntPtr.Zero); return res; }
+            public static IntPtr FindVisible(uint pid, string cls){ IntPtr res=IntPtr.Zero; EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p); if(p==pid && Cls(h)==cls && IsWindowVisible(h)){ res=h; return false; } return true; }, IntPtr.Zero); return res; }
+            [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
+            public static string EditText(IntPtr top){ IntPtr e=FindWindowEx(top,IntPtr.Zero,"Edit",null); if(e==IntPtr.Zero) e=FindWindowEx(top,IntPtr.Zero,"RichEditD2DPT",null); if(e==IntPtr.Zero) return "NO-EDIT-CHILD"; var sb=new StringBuilder(2048); SendMessageW(e,0x000D,(IntPtr)2048,sb); return sb.ToString(); }
+          }
+          "@
+          New-Item shots -ItemType Directory -Force | Out-Null
+          function Snap($n) {
+            $vs = [Windows.Forms.SystemInformation]::VirtualScreen
+            $b = New-Object Drawing.Bitmap $vs.Width, $vs.Height
+            $g = [Drawing.Graphics]::FromImage($b)
+            $g.CopyFromScreen($vs.X, $vs.Y, 0, 0, $b.Size)
+            $b.Save("$pwd\shots\$n.png"); $g.Dispose(); $b.Dispose()
+            return "$n.png $($vs.Width)x$($vs.Height)"
+          }
+          function Crop($src, $name, $x, $y, $w, $h) {
+            $b = [Drawing.Bitmap]::FromFile("$pwd\shots\$src")
+            $x=[math]::Max(0,$x); $y=[math]::Max(0,$y)
+            if ($x+$w -gt $b.Width) { $w = $b.Width - $x }
+            if ($y+$h -gt $b.Height) { $h = $b.Height - $y }
+            $r = New-Object Drawing.Rectangle $x, $y, $w, $h
+            $c = $b.Clone($r, $b.PixelFormat); $c.Save("$pwd\shots\$name"); $b.Dispose(); $c.Dispose()
+            return "$name ${w}x${h}"
+          }
+          function PanelInfo($proc) {
+            $pn = [G]::FindVisible($proc.Id, "MDPanel")
+            if ($pn -eq [IntPtr]::Zero) { return $null }
+            $r = ([G]::Rect($pn) -split ',')
+            return @{ hwnd=$pn; x=[int]$r[0]; y=[int]$r[1]; w=([int]$r[2]-[int]$r[0]); h=([int]$r[3]-[int]$r[1]) }
+          }
+          $exe = "$pwd\MagedDesk.exe"
+          L ("exe=" + $exe + " size=" + (Get-Item $exe).Length + " md5=" + (Get-FileHash $exe -Algorithm MD5).Hash)
+          Get-Process MagedDesk -ErrorAction SilentlyContinue | Stop-Process -Force
+          Remove-Item "$env:APPDATA\MagedDesk" -Recurse -Force -ErrorAction SilentlyContinue
+          Start-Sleep 1
+
+          function Fresh() {
+            Get-Process MagedDesk -ErrorAction SilentlyContinue | Stop-Process -Force
+            Start-Sleep -Milliseconds 700
+            $q = Start-Process $exe -PassThru
+            Start-Sleep 3
+            return $q
+          }
+          function OpenPanel($q, $tag) {
+            $d = [G]::Find($q.Id, "MDDot")
+            if ($d -eq [IntPtr]::Zero) { L ("FAIL " + $tag + ": no dot"); return $null }
+            $r = [G]::Rect($d) -split ','
+            $cx = [int](([int]$r[0]+[int]$r[2])/2); $cy = [int](([int]$r[1]+[int]$r[3])/2)
+            [G]::Click($cx,$cy); Start-Sleep -Milliseconds 1100
+            $pi = PanelInfo $q
+            if ($pi -eq $null) { L ("FAIL " + $tag + ": panel did not open"); return $null }
+            $mx = $pi.x + [int]($pi.w/2); $my = $pi.y + [int]($pi.h/2)
+            [G]::Move($mx,$my); Start-Sleep -Milliseconds 250
+            return $pi
+          }
+          function ScrollQuick($pi) { [G]::Wheel(40); Start-Sleep -Milliseconds 400; for ($i=0; $i -lt 4; $i++) { [G]::Wheel(-3); Start-Sleep -Milliseconds 250 }; Start-Sleep -Milliseconds 300 }
+          function ScrollEnd($pi) { [G]::Wheel(40); Start-Sleep -Milliseconds 400; [G]::Wheel(-40); Start-Sleep -Milliseconds 700 }
+          function Procs() { (Get-Process | Where-Object { $_.ProcessName -match 'PCCare|MenuStudio|MagedDesk|notepad' } | ForEach-Object { $_.ProcessName + ":" + $_.Id }) -join ',' }
+          function PingPanel($pi) { $ms=0; $ok=[G]::Ping($pi.hwnd,[ref]$ms); return "ping=$ok/${ms}ms" }
+
+          L "=== STEP 0 clipboard seed and registry Run key ==="
+          Set-Clipboard -Value "GATE-CLIP-ONE-111"
+          Start-Sleep -Milliseconds 400
+          Set-Clipboard -Value "GATE-CLIP-TWO-222"
+          L ("clipboard now=" + (Get-Clipboard))
+          $run = Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -ErrorAction SilentlyContinue
+          L ("run key before launch: " + (($run.PSObject.Properties | Where-Object { $_.Name -notmatch '^PS' } | ForEach-Object { $_.Name + "=" + $_.Value }) -join ' | '))
+
+          L "=== STEP 1 PC Care row ==="
+          $q = Fresh
+          $run = Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -ErrorAction SilentlyContinue
+          L ("run key after launch: " + (($run.PSObject.Properties | Where-Object { $_.Name -notmatch '^PS' } | ForEach-Object { $_.Name + "=" + $_.Value }) -join ' | '))
+          $pi = OpenPanel $q "pc-care"
+          if ($pi -eq $null) { exit 1 }
+          ScrollQuick $pi
+          $s = (Snap "pc-before").Split(' ')[0]
+          L ("pc-care view " + (Crop $s "card-quick.png" $pi.x $pi.y $pi.w $pi.h))
+          $c0 = $q.TotalProcessorTime.TotalMilliseconds
+          [G]::Click(($pi.x+200), ($pi.y+291)); Start-Sleep -Milliseconds 2500
+          $q.Refresh(); $c1 = $q.TotalProcessorTime.TotalMilliseconds
+          L ("pc-care clicked: procs=" + (Procs) + " panelNow=" + ((PanelInfo $q) -ne $null) + " appCpuMs=" + [math]::Round($c1-$c0) + " " + (PingPanel $pi))
+          $s = (Snap "pc-after").Split(' ')[0]
+          L ("pc-after full " + (Crop $s "desk-pc-after.png" 0 0 1024 768))
+          $nd = [G]::FindVisible($q.Id, "MDNotice")
+          L ("pc-care notice visible=" + ($nd -ne [IntPtr]::Zero) + " rect=" + $(if ($nd -ne [IntPtr]::Zero) { [G]::Rect($nd) } else { "none" }))
+          L ("pc-care windows:`n" + [G]::All($q.Id))
+
+          L "=== STEP 2 Keyboard backlight row ==="
+          $q = Fresh
+          $pi = OpenPanel $q "backlight"
+          if ($pi -eq $null) { exit 1 }
+          ScrollQuick $pi
+          $c0 = $q.TotalProcessorTime.TotalMilliseconds
+          [G]::Click(($pi.x+200), ($pi.y+342)); Start-Sleep -Milliseconds 3000
+          $q.Refresh(); $c1 = $q.TotalProcessorTime.TotalMilliseconds
+          L ("backlight clicked: procs=" + (Procs) + " panelNow=" + ((PanelInfo $q) -ne $null) + " appCpuMs=" + [math]::Round($c1-$c0) + " " + (PingPanel $pi))
+          $s = (Snap "backlight-after").Split(' ')[0]
+          L ("backlight " + (Crop $s "card-backlight.png" $pi.x $pi.y $pi.w $pi.h))
+
+          L "=== STEP 3 MenuStudio row ==="
+          $q = Fresh
+          $pi = OpenPanel $q "menustudio"
+          if ($pi -eq $null) { exit 1 }
+          ScrollQuick $pi
+          [G]::Click(($pi.x+200), ($pi.y+390)); Start-Sleep -Milliseconds 2500
+          L ("menustudio clicked: procs=" + (Procs) + " panelNow=" + ((PanelInfo $q) -ne $null) + " " + (PingPanel $pi))
+          $s = (Snap "menu-after").Split(' ')[0]
+          L ("menustudio " + (Crop $s "card-menustudio.png" $pi.x $pi.y $pi.w $pi.h))
+          $nd = [G]::FindVisible($q.Id, "MDNotice")
+          L ("menustudio notice visible=" + ($nd -ne [IntPtr]::Zero) + " rect=" + $(if ($nd -ne [IntPtr]::Zero) { [G]::Rect($nd) } else { "none" }))
+
+          L "=== STEP 4 Clipboard history row ==="
+          $q = Fresh
+          $pi = OpenPanel $q "clipboard"
+          if ($pi -eq $null) { exit 1 }
+          ScrollQuick $pi
+          [G]::Click(($pi.x+200), ($pi.y+487)); Start-Sleep -Milliseconds 1800
+          $pi2 = PanelInfo $q
+          L ("clipboard view panel=" + ($pi2 -ne $null) + " rect=" + $(if ($pi2 -ne $null) { "$($pi2.x),$($pi2.y),$($pi2.w),$($pi2.h)" } else { "none" }) + " " + (PingPanel $pi))
+          $s = (Snap "clip-view").Split(' ')[0]
+          if ($pi2 -ne $null) { L ("clipboard " + (Crop $s "card-clipboard.png" $pi2.x $pi2.y $pi2.w $pi2.h)) } else { L ("clipboard full " + (Crop $s "desk-clipboard.png" 0 0 1024 768)) }
+          L ("clip file on disk: " + ((Get-ChildItem "$env:APPDATA\MagedDesk" -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { $_.Name + "=" + $_.Length }) -join ' '))
+
+          L "=== STEP 5 Calendar row ==="
+          $q = Fresh
+          $pi = OpenPanel $q "calendar"
+          if ($pi -eq $null) { exit 1 }
+          ScrollEnd $pi
+          [G]::Click(($pi.x+200), ($pi.y+300)); Start-Sleep -Milliseconds 1800
+          $pi2 = PanelInfo $q
+          L ("calendar panel=" + ($pi2 -ne $null) + " " + (PingPanel $pi))
+          $s = (Snap "cal-view").Split(' ')[0]
+          if ($pi2 -ne $null) { L ("calendar " + (Crop $s "card-calendar.png" $pi2.x $pi2.y $pi2.w $pi2.h)) } else { L ("calendar full " + (Crop $s "desk-calendar.png" 0 0 1024 768)) }
+
+          L "=== STEP 6 Stopwatch row ==="
+          $q = Fresh
+          $pi = OpenPanel $q "stopwatch"
+          if ($pi -eq $null) { exit 1 }
+          ScrollEnd $pi
+          [G]::Click(($pi.x+200), ($pi.y+200)); Start-Sleep -Milliseconds 1500
+          $pi2 = PanelInfo $q
+          $s = (Snap "sw-view").Split(' ')[0]
+          if ($pi2 -ne $null) { L ("stopwatch " + (Crop $s "card-stopwatch.png" $pi2.x $pi2.y $pi2.w $pi2.h)) } else { L ("stopwatch full " + (Crop $s "desk-stopwatch.png" 0 0 1024 768)) }
+          Start-Sleep -Seconds 4
+          $s = (Snap "sw-view4").Split(' ')[0]
+          if ($pi2 -ne $null) { L ("stopwatch+4s " + (Crop $s "card-stopwatch4.png" $pi2.x $pi2.y $pi2.w $pi2.h)) }
+          $q.Refresh(); L ("stopwatch app cpu_s=" + [math]::Round($q.TotalProcessorTime.TotalSeconds,2))
+          L ("config now " + (Get-Content "$env:APPDATA\MagedDesk\MagedDesk\config.json" -Raw).Length)
+          L "=== DONE ==="
+          exit 0
+
+      - name: Commit results
+        if: always()
+        shell: pwsh
+        run: |
+          git config user.email "gate@local"; git config user.name "gate"
+          git add -f gate8.txt shots 2>$null
+          git commit -m "gate8 results" 2>$null
+          if ($LASTEXITCODE -eq 0) { git push } else { Write-Host "nothing to commit" }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gate8
+          path: |
+            gate8.txt
+            shots/*.png
