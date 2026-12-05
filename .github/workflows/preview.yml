@@ -42,6 +42,31 @@ jobs:
             if (-not $p2.WaitForExit(180000)) { Write-Host "sample TIMEOUT"; $p2 | Stop-Process -Force }
           }
           Get-ChildItem shots -Recurse -File | ForEach-Object { Write-Host ("shot " + $_.Name + " " + $_.Length) }
+      - name: Status channel
+        shell: pwsh
+        run: |
+          $out = Join-Path $pwd "status.txt"
+          if (Test-Path out\PCCare.exe) {
+            Start-Process "$pwd\out\PCCare.exe" -ArgumentList "--status" -Wait -NoNewWindow -RedirectStandardOutput $out
+            $flag = (Get-Content $out -Raw).Trim()
+            Write-Host ("flag-status: " + $flag)
+            try { $null = $flag | ConvertFrom-Json; Write-Host "flag-status-json: ok" } catch { Write-Host "flag-status-json: FAILED" }
+            $app = Start-Process "$pwd\out\PCCare.exe" -PassThru
+            Start-Sleep -Seconds 8
+            $pipeLine = ""
+            try {
+              $pipe = New-Object System.IO.Pipes.NamedPipeClientStream(".", "InstinctApps-PCCare", [System.IO.Pipes.PipeDirection]::InOut)
+              $pipe.Connect(5000)
+              $w = New-Object System.IO.StreamWriter($pipe); $w.AutoFlush = $true
+              $r = New-Object System.IO.StreamReader($pipe)
+              $w.WriteLine("status")
+              $pipeLine = $r.ReadLine()
+              $pipe.Dispose()
+            } catch { $pipeLine = "PIPE ERROR " + $_.Exception.Message }
+            Write-Host ("pipe-status: " + $pipeLine)
+            Add-Content -Path $out -Value ("pipe: " + $pipeLine)
+            try { Stop-Process -Id $app.Id -Force } catch { }
+          }
       - name: Publish preview branch
         if: always()
         shell: pwsh
@@ -54,6 +79,7 @@ jobs:
           git config user.email "pc-care@users.noreply.github.com"
           git config user.name "pc-care preview"
           Copy-Item "$env:GITHUB_WORKSPACE\build.log" . -ErrorAction SilentlyContinue
+          Copy-Item "$env:GITHUB_WORKSPACE\status.txt" . -ErrorAction SilentlyContinue
           Copy-Item "$env:GITHUB_WORKSPACE\shots" . -Recurse -ErrorAction SilentlyContinue
           Copy-Item "$env:GITHUB_WORKSPACE\out\PCCare.exe" . -ErrorAction SilentlyContinue
           git add -A
