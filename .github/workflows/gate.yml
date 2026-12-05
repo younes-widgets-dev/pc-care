@@ -43,6 +43,7 @@ jobs:
             [DllImport("user32.dll", SetLastError=true)] static extern uint SendInput(uint n, INPUT[] i, int size);
             [DllImport("user32.dll", SetLastError=true)] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, IntPtr l, uint f, uint t, out IntPtr r);
             [DllImport("user32.dll")] static extern int GetSystemMetrics(int i);
+            static string Who(IntPtr h) { if (h == IntPtr.Zero) return "none"; uint p; GetWindowThreadProcessId(h, out p); var c = new StringBuilder(128); GetClassName(h, c, 128); return "pid=" + p + " class=" + c; }
             public static List<IntPtr> Wins(uint pid, bool vis) { var o = new List<IntPtr>(); EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid && (!vis || IsWindowVisible(h))) o.Add(h); return true; }, IntPtr.Zero); return o; }
             public static string Info(IntPtr h) { var t = new StringBuilder(256); var c = new StringBuilder(256); GetWindowText(h, t, 256); GetClassName(h, c, 256); RECT r; GetWindowRect(h, out r); return "class='" + c + "' title='" + t + "' visible=" + IsWindowVisible(h) + " rect=" + r.L + "," + r.T + "," + r.R + "," + r.B + " exstyle=0x" + GetWindowLong(h, -20).ToString("X"); }
             public static long Ping(IntPtr h, out int ms) { IntPtr r; var sw = System.Diagnostics.Stopwatch.StartNew(); IntPtr ok = SendMessageTimeout(h, 0, IntPtr.Zero, IntPtr.Zero, 2, 2000, out r); ms = (int)sw.ElapsedMilliseconds; return ok.ToInt64(); }
@@ -50,10 +51,14 @@ jobs:
               RECT r; GetWindowRect(h, out r); int x = (r.L + r.R) / 2, y = (r.T + r.B) / 2;
               bool sc = SetCursorPos(x, y); System.Threading.Thread.Sleep(150);
               IntPtr hit = WindowFromPoint(x, y); IntPtr top = hit == IntPtr.Zero ? IntPtr.Zero : GetAncestor(hit, 2);
+              IntPtr ht; IntPtr okh = SendMessageTimeout(h, 0x84, IntPtr.Zero, (IntPtr)((y << 16) | (x & 0xFFFF)), 2, 2000, out ht);
+              string nc = "NCHITTEST(target)=" + (okh == IntPtr.Zero ? "no-answer" : ht.ToInt64().ToString()) + " [-1=HTTRANSPARENT,1=HTCLIENT]";
+              string who = "hitWindow={" + Who(hit) + "} hitTop={" + Who(top) + "} " + nc + " landedOnApp=" + (Who(top).StartsWith("pid=" + pidOf(h) + " "));
               var a = new INPUT[2]; a[0].type = 0; a[0].flags = 0x0002; a[1].type = 0; a[1].flags = 0x0004;
               uint n = SendInput(2, a, Marshal.SizeOf(typeof(INPUT))); int err = Marshal.GetLastWin32Error();
-              return "cursor=(" + x + "," + y + ") SetCursorPos=" + sc + " WindowFromPoint=" + hit + " topAncestor=" + top + " target=" + h + " SendInput_returned=" + n + " (of 2) lasterr=" + err;
+              return "cursor=(" + x + "," + y + ") SetCursorPos=" + sc + " " + who + " target=" + h + " SendInput_returned=" + n + " (of 2) lasterr=" + err;
             }
+            static uint pidOf(IntPtr h) { uint p; GetWindowThreadProcessId(h, out p); return p; }
             public static string Screen() { return GetSystemMetrics(0) + "x" + GetSystemMetrics(1); }
           }
           "@
@@ -63,7 +68,7 @@ jobs:
           L ("screen " + [W]::Screen() + " session=" + $env:SESSIONNAME + " user=" + $env:USERNAME)
           $app = Start-Process "$pwd\target.exe" -PassThru
           L ("launched pid=" + $app.Id)
-          Start-Sleep -Seconds 10
+          Start-Sleep -Seconds 4
           function Snap($name) { try { Add-Type -AssemblyName System.Drawing, System.Windows.Forms; $b = New-Object Drawing.Bitmap ([Windows.Forms.SystemInformation]::VirtualScreen.Width), ([Windows.Forms.SystemInformation]::VirtualScreen.Height); $g = [Drawing.Graphics]::FromImage($b); $g.CopyFromScreen(0,0,0,0,$b.Size); New-Item shots -ItemType Directory -Force | Out-Null; $b.Save("$pwd\shots\$name.png"); L ("screenshot " + $name) } catch { L ("screenshot failed: " + $_.Exception.Message) } }
           function Stage($stage) {
             $app.Refresh()
@@ -73,7 +78,9 @@ jobs:
             foreach ($w in $all) { $ms = 0; $rc = [W]::Ping($w, [ref]$ms); $st = if ($rc -ne 0) { "OK" } else { "HUNG" }; L ("  hwnd=" + $w + " " + [W]::Info($w) + " WM_NULL=" + $rc + " in " + $ms + "ms -> " + $st); if ($rc -eq 0) { $script:fail = 1 } }
             if ($all.Count -eq 0) { L "  NOTE: no top-level windows to test"; $script:fail = 1 }
           }
-          Stage "after-launch(10s)"
+          Stage "t+4s(first sampler tick expected at 3s)"
+          Start-Sleep -Seconds 6
+          Stage "after-launch(t+10s)"
           Snap "01-launch"
           $vis = [W]::Wins([uint32]$app.Id, $true)
           L ("visible windows to click: " + $vis.Count)
