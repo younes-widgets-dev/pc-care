@@ -1,0 +1,2 @@
+{"app":"PCCare","running":false,"autostart":false,"accent":"#C4EC38","count":0,"text":"","hot":false}
+pipe: {"app":"PCCare","running":true,"autostart":true,"accent":"#C4EC38","count":0,"text":"","hot":false}

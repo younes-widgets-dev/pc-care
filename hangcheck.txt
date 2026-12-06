@@ -1,0 +1,31 @@
+10:53:01 launched pid=6504
+10:53:11 sent 'do show' over pipe, response: ok
+10:53:15 visible top-level windows of pid: 1
+10:53:15   hwnd=196988 title='PC Care 2.3'
+10:53:15 check after-launch hwnd=196988 visible=True WM_NULL result=1 in 0ms -> OK
+10:53:15 check after-launch hwnd=458936 visible=False WM_NULL result=1 in 0ms -> OK
+10:53:15 check after-launch hwnd=197004 visible=False WM_NULL result=1 in 0ms -> OK
+10:53:15 check after-launch hwnd=131442 visible=False WM_NULL result=1 in 0ms -> OK
+10:53:15 check after-launch hwnd=394430 visible=False WM_NULL result=1 in 0ms -> OK
+10:53:15 check after-launch hwnd=197006 visible=False WM_NULL result=1 in 0ms -> OK
+10:53:15 check after-launch hwnd=131474 visible=False WM_NULL result=1 in 0ms -> OK
+10:53:15   process alive=True ws_MB=51 threads=15
+10:53:18 posted 8 synthetic WM_LBUTTONDOWN/UP clicks
+10:53:21 check after-click hwnd=196988 visible=True WM_NULL result=1 in 0ms -> OK
+10:53:21 check after-click hwnd=458936 visible=False WM_NULL result=1 in 0ms -> OK
+10:53:21 check after-click hwnd=197004 visible=False WM_NULL result=1 in 0ms -> OK
+10:53:21 check after-click hwnd=131442 visible=False WM_NULL result=1 in 0ms -> OK
+10:53:21 check after-click hwnd=394430 visible=False WM_NULL result=1 in 0ms -> OK
+10:53:21 check after-click hwnd=197006 visible=False WM_NULL result=1 in 0ms -> OK
+10:53:21 check after-click hwnd=131474 visible=False WM_NULL result=1 in 0ms -> OK
+10:53:21   process alive=True ws_MB=51 threads=15
+10:53:21 idle 60s
+10:54:21 check after-60s-idle hwnd=196988 visible=True WM_NULL result=1 in 0ms -> OK
+10:54:21 check after-60s-idle hwnd=458936 visible=False WM_NULL result=1 in 0ms -> OK
+10:54:21 check after-60s-idle hwnd=197004 visible=False WM_NULL result=1 in 0ms -> OK
+10:54:21 check after-60s-idle hwnd=131442 visible=False WM_NULL result=1 in 0ms -> OK
+10:54:21 check after-60s-idle hwnd=394430 visible=False WM_NULL result=1 in 0ms -> OK
+10:54:21 check after-60s-idle hwnd=197006 visible=False WM_NULL result=1 in 0ms -> OK
+10:54:21 check after-60s-idle hwnd=131474 visible=False WM_NULL result=1 in 0ms -> OK
+10:54:21   process alive=True ws_MB=51 threads=12
+10:54:21 RESULT PASS
