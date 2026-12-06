@@ -1,0 +1,15 @@
+
+AMServiceEnabled              : True
+AntivirusEnabled              : True
+RealTimeProtectionEnabled     : False
+AntispywareEnabled            : True
+AntivirusSignatureVersion     : 1.463.531.0
+AntivirusSignatureLastUpdated : 11/29/2026 3:46:40 PM
+NISSignatureVersion           : 
+
+
+signature update ok
+scan D:\a\pc-care\pc-care\dark2\package\PCCare.exe sha256=E291E6987A399D94E10AD1AD56E38F2DEEB44A50B54BF8E7EA96CE9A8750C973 size=326144
+mp exit=0
+scan D:\a\_temp\prev-PCCare.exe sha256=7FAF1DC418FA94296E96643AF3173B19091AA936A18B94BC2C023EA08D129026 size=337408
+mp exit=0

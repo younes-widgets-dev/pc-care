@@ -1,0 +1,24 @@
+10:52:50.144 display 0
+10:52:52.601 start bounds={X=80,Y=80,Width=1200,Height=820} client={Width=1200, Height=820}
+10:52:52.993 shot restored size=1200x820 bounds={X=80,Y=80,Width=1200,Height=820} state=Normal
+10:52:53.729 shot width-1400 size=1400x900 bounds={X=80,Y=80,Width=1400,Height=900} state=Normal
+10:52:54.480 shot width-1600 size=1600x1000 bounds={X=80,Y=80,Width=1600,Height=1000} state=Normal
+10:52:55.246 shot width-1920 size=1920x1080 bounds={X=80,Y=80,Width=1920,Height=1080} state=Normal
+10:52:56.015 shot width-2560 size=2560x1440 bounds={X=80,Y=80,Width=2560,Height=1440} state=Normal
+10:52:57.103 after maximise state=Maximized bounds={X=0,Y=0,Width=1920,Height=1080}
+10:52:57.526 shot maximized size=1920x1080 bounds={X=0,Y=0,Width=1920,Height=1080} state=Maximized
+10:52:58.272 after restore state=Normal bounds={X=80,Y=80,Width=1200,Height=820} same_as_before=True
+10:52:58.665 shot restored-after-max size=1200x820 bounds={X=80,Y=80,Width=1200,Height=820} state=Normal
+10:53:00.486 drag from=80,80 to=220,170 moved=True size=1200x820
+10:53:00.887 shot after-drag size=1200x820 bounds={X=220,Y=170,Width=1200,Height=820} state=Normal
+10:53:01.425 dialog size=470x286
+10:53:02.067 menu size=214x198
+10:53:02.611 customize size=520x392
+10:53:03.290 report size=760x596
+10:53:03.327 copy clicked, clipboard chars=654 first="PC CARE REPORT
+  ·  6 D"
+10:53:03.332 report html written
+10:53:03.338 child Panel bounds={X=236,Y=36,Width=964,Height=784} dock=Fill
+10:53:03.339 child Panel bounds={X=0,Y=36,Width=236,Height=784} dock=Left
+10:53:03.339 child CapBar bounds={X=0,Y=0,Width=1200,Height=36} dock=Top
+10:53:03.378 done
