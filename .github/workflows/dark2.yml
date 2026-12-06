@@ -1,0 +1,103 @@
+name: dark2
+on:
+  push:
+    branches: [wip]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  dark2:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack base source
+        shell: pwsh
+        run: |
+          $parts = @()
+          foreach ($f in @('pc-src.tgz.b64','pc-src2.tgz.b64','pc-src3.tgz.b64','pc-src4.tgz.b64','pc-src5.tgz.b64')) { if (Test-Path $f) { $parts += (Get-Content $f -Raw) } }
+          $b = [Convert]::FromBase64String(($parts -join ''))
+          [IO.File]::WriteAllBytes("$pwd\pc-src.tgz", $b)
+          tar -xzf pc-src.tgz
+          Write-Host ("base parts: " + $parts.Count)
+      - name: Apply patches
+        shell: pwsh
+        run: |
+          Get-ChildItem pch*.b64 | Sort-Object Name | ForEach-Object {
+            $b = [Convert]::FromBase64String((Get-Content $_.FullName -Raw))
+            [IO.File]::WriteAllBytes("$pwd\$($_.BaseName).tgz", $b)
+            tar -xzf "$($_.BaseName).tgz"
+            Write-Host ("applied " + $_.Name)
+          }
+      - name: Build
+        shell: pwsh
+        run: |
+          dotnet build PCCare.csproj -c Release -o out 2>&1 | Tee-Object -FilePath build.log
+          Write-Host ("exit=" + $LASTEXITCODE)
+      - name: Shots
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path out\PCCare.exe) {
+            foreach ($row in @(@('dark2\s1','sample',''), @('dark2\s125','sample','1.25'), @('dark2\real','',''))) {
+              $d = $row[0]
+              New-Item $d -ItemType Directory -Force | Out-Null
+              $a = @('--shots', (Join-Path $pwd $d))
+              if ($row[1] -eq 'sample') { $a += 'sample' }
+              if ($row[2] -ne '') { $a += $row[2] }
+              $p = Start-Process "$pwd\out\PCCare.exe" -ArgumentList $a -PassThru
+              if (-not $p.WaitForExit(240000)) { Write-Host ("shots timeout " + $d); try { $p | Stop-Process -Force } catch { } }
+              Write-Host ("shots " + $d + " exit=" + $p.ExitCode)
+            }
+            $dir = Join-Path $env:APPDATA "PCCare"
+            New-Item $dir -ItemType Directory -Force | Out-Null
+            $lines = @()
+            $scores = @(58,61,64,63,67,70,72,69,74,77,80,84)
+            for ($i = 0; $i -lt $scores.Count; $i++) {
+              $w = (Get-Date).AddDays(-1 * ($scores.Count - $i)).ToString("yyyy-MM-ddTHH:mm:ss")
+              $lines += ($w + "|" + $scores[$i] + "|" + (3 - [int]($i / 6)) + "|" + (5 - [int]($i / 4)) + "|" + (2) + "|35")
+            }
+            Set-Content -Path (Join-Path $dir "history.txt") -Value $lines -Encoding UTF8
+            Write-Host ("seeded history lines: " + $lines.Count)
+            New-Item "dark2\many" -ItemType Directory -Force | Out-Null
+            $p = Start-Process "$pwd\out\PCCare.exe" -ArgumentList @('--shots', (Join-Path $pwd 'dark2\many'), 'sample') -PassThru
+            if (-not $p.WaitForExit(240000)) { try { $p | Stop-Process -Force } catch { } }
+            Write-Host ("shots many exit=" + $p.ExitCode)
+          } else { Write-Host "NO EXE" }
+          Get-ChildItem dark2 -Recurse -File | ForEach-Object { Write-Host ("img " + $_.FullName.Substring($pwd.Path.Length+1) + " " + $_.Length) }
+      - name: Chrome exercise
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path out\PCCare.exe) {
+            $p = Start-Process "$pwd\out\PCCare.exe" -ArgumentList @('--chrome', (Join-Path $pwd 'dark2\chrome')) -PassThru
+            if (-not $p.WaitForExit(300000)) { Write-Host "chrome TIMEOUT"; try { $p | Stop-Process -Force } catch { } }
+            Write-Host ("chrome exit=" + $p.ExitCode)
+            if (Test-Path "dark2\chrome\chrome.txt") { Get-Content "dark2\chrome\chrome.txt" | ForEach-Object { Write-Host ("  " + $_) } }
+          }
+      - name: Package
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item "dark2\package" -ItemType Directory -Force | Out-Null
+          if (Test-Path out\PCCare.exe) { Copy-Item out\PCCare.exe "dark2\package\PCCare.exe" -Force }
+          $src = Get-ChildItem -Path $pwd -Include *.cs,*.csproj,*.manifest,*.ico -Recurse -File | Where-Object { $_.FullName -notmatch '\\out\\' -and $_.FullName -notmatch '\\obj\\' }
+          Compress-Archive -Path $src.FullName -DestinationPath "dark2\package\pccare-source.zip" -Force
+          Write-Host ("source files: " + $src.Count)
+          Get-ChildItem "dark2\package" | ForEach-Object { Write-Host ("pkg " + $_.Name + " " + $_.Length) }
+      - name: Publish dark2 branch
+        if: always()
+        shell: pwsh
+        run: |
+          $dir = "$env:RUNNER_TEMP\dark2out"
+          New-Item $dir -ItemType Directory -Force | Out-Null
+          Copy-Item "$env:GITHUB_WORKSPACE\dark2" $dir -Recurse -ErrorAction SilentlyContinue
+          Copy-Item "$env:GITHUB_WORKSPACE\build.log" $dir -ErrorAction SilentlyContinue
+          Set-Location $dir
+          git init -q
+          git checkout -q -b dark2
+          git config user.email "pc-care@users.noreply.github.com"
+          git config user.name "pc-care dark2"
+          git add -A
+          git commit -q -m "dark2 shots $env:GITHUB_SHA" --allow-empty
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" dark2
+          Write-Host "pushed dark2"
