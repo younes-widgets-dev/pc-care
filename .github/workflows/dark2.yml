@@ -84,6 +84,28 @@ jobs:
           Compress-Archive -Path $src.FullName -DestinationPath "dark2\package\pccare-source.zip" -Force
           Write-Host ("source files: " + $src.Count)
           Get-ChildItem "dark2\package" | ForEach-Object { Write-Host ("pkg " + $_.Name + " " + $_.Length) }
+      - name: Defender scan
+        if: always()
+        shell: pwsh
+        run: |
+          $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
+          $log = "dark2\av.txt"
+          New-Item "dark2" -ItemType Directory -Force | Out-Null
+          function W($s) { $s | Out-String | Write-Host; Add-Content $log $s }
+          if (-not (Test-Path $mp)) { W "no MpCmdRun at $mp"; exit 0 }
+          try { W (Get-MpComputerStatus | Select-Object AMServiceEnabled,AntivirusEnabled,RealTimeProtectionEnabled,AntivirusSignatureVersion,AntivirusSignatureLastUpdated,NISSignatureVersion | Format-List) } catch { W ("status err " + $_) }
+          try { Update-MpSignature -ErrorAction Stop; W "signature update ok" } catch { W ("signature update err " + $_) }
+          $files = @()
+          if (Test-Path "dark2\package\PCCare.exe") { $files += (Resolve-Path "dark2\package\PCCare.exe").Path }
+          $prev = "$env:RUNNER_TEMP\prev-PCCare.exe"
+          try { Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/younes-widgets-dev/pc-care/50247f03f5737233cb6c24ca0ab41c5e6dbfb57b/dark2/package/PCCare.exe" -OutFile $prev; $files += $prev } catch { W ("prev fetch err " + $_) }
+          foreach ($f in $files) {
+            W ("scan " + $f + " sha256=" + (Get-FileHash $f -Algorithm SHA256).Hash + " size=" + (Get-Item $f).Length)
+            & $mp -Scan -ScanType 3 -File $f -DisableRemediation
+            W ("mp exit=" + $LASTEXITCODE)
+          }
+          try { W (Get-MpThreatDetection | Sort-Object InitialDetectionTime -Descending | Select-Object -First 8 ThreatID,ThreatStatusID,InitialDetectionTime,Resources | Format-List) } catch { W ("det err " + $_) }
+          try { W (Get-MpThreat | Select-Object -First 8 ThreatName,SeverityID,Resources | Format-List) } catch { W ("threat err " + $_) }
       - name: Publish dark2 branch
         if: always()
         shell: pwsh
