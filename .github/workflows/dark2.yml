@@ -93,7 +93,7 @@ jobs:
           New-Item "dark2" -ItemType Directory -Force | Out-Null
           function W($s) { $s | Out-String | Write-Host; Add-Content $log $s }
           if (-not (Test-Path $mp)) { W "no MpCmdRun at $mp"; exit 0 }
-          try { W (Get-MpComputerStatus | Select-Object AMServiceEnabled,AntivirusEnabled,RealTimeProtectionEnabled,AntivirusSignatureVersion,AntivirusSignatureLastUpdated,NISSignatureVersion | Format-List) } catch { W ("status err " + $_) }
+          try { W ((Get-MpComputerStatus | Select-Object AMServiceEnabled,AntivirusEnabled,RealTimeProtectionEnabled,AntispywareEnabled,AntivirusSignatureVersion,AntivirusSignatureLastUpdated,NISSignatureVersion | Format-List | Out-String)) } catch { W ("status err " + $_) }
           try { Update-MpSignature -ErrorAction Stop; W "signature update ok" } catch { W ("signature update err " + $_) }
           $files = @()
           if (Test-Path "dark2\package\PCCare.exe") { $files += (Resolve-Path "dark2\package\PCCare.exe").Path }
