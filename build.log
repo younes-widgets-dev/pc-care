@@ -1,0 +1,32 @@
+  Determining projects to restore...
+  Restored D:\a\pc-care\pc-care\PCCare.csproj (in 690 ms).
+D:\a\pc-care\pc-care\Pages.cs(444,14): warning CS0108: 'OverviewPage.Layout()' hides inherited member 'Control.Layout'. Use the new keyword if hiding was intended. [D:\a\pc-care\pc-care\PCCare.csproj]
+D:\a\pc-care\pc-care\Pages.cs(742,14): warning CS0108: 'AnalyzePage.Layout()' hides inherited member 'Control.Layout'. Use the new keyword if hiding was intended. [D:\a\pc-care\pc-care\PCCare.csproj]
+D:\a\pc-care\pc-care\Pages2.cs(42,59): warning CS1690: Accessing a member on 'Seg.Index' may cause a runtime exception because it is a field of a marshal-by-reference class [D:\a\pc-care\pc-care\PCCare.csproj]
+D:\a\pc-care\pc-care\Program.cs(298,17): warning CS0219: The variable 'n' is assigned but its value is never used [D:\a\pc-care\pc-care\PCCare.csproj]
+D:\a\pc-care\pc-care\Program.cs(298,29): warning CS0219: The variable 'freed' is assigned but its value is never used [D:\a\pc-care\pc-care\PCCare.csproj]
+D:\a\pc-care\pc-care\Pages2.cs(17,22): warning CS0169: The field 'CleanPage.lastLbl' is never used [D:\a\pc-care\pc-care\PCCare.csproj]
+D:\a\pc-care\pc-care\Boost.cs(13,53): warning CS0649: Field 'StartItem.Hive' is never assigned to, and will always have its default value null [D:\a\pc-care\pc-care\PCCare.csproj]
+D:\a\pc-care\pc-care\Boost.cs(13,59): warning CS0649: Field 'StartItem.Sub' is never assigned to, and will always have its default value null [D:\a\pc-care\pc-care\PCCare.csproj]
+D:\a\pc-care\pc-care\Ui.cs(524,102): warning CS0649: Field 'TRow.Bold' is never assigned to, and will always have its default value false [D:\a\pc-care\pc-care\PCCare.csproj]
+D:\a\pc-care\pc-care\Uninst.cs(16,81): warning CS0649: Field 'Left.Ok' is never assigned to, and will always have its default value false [D:\a\pc-care\pc-care\PCCare.csproj]
+D:\a\pc-care\pc-care\Pages.cs(590,13): warning CS0414: The field 'AnalyzePage.target' is assigned but its value is never used [D:\a\pc-care\pc-care\PCCare.csproj]
+  PCCare -> D:\a\pc-care\pc-care\out\PCCare.exe
+
+Build succeeded.
+
+D:\a\pc-care\pc-care\Pages.cs(444,14): warning CS0108: 'OverviewPage.Layout()' hides inherited member 'Control.Layout'. Use the new keyword if hiding was intended. [D:\a\pc-care\pc-care\PCCare.csproj]
+D:\a\pc-care\pc-care\Pages.cs(742,14): warning CS0108: 'AnalyzePage.Layout()' hides inherited member 'Control.Layout'. Use the new keyword if hiding was intended. [D:\a\pc-care\pc-care\PCCare.csproj]
+D:\a\pc-care\pc-care\Pages2.cs(42,59): warning CS1690: Accessing a member on 'Seg.Index' may cause a runtime exception because it is a field of a marshal-by-reference class [D:\a\pc-care\pc-care\PCCare.csproj]
+D:\a\pc-care\pc-care\Program.cs(298,17): warning CS0219: The variable 'n' is assigned but its value is never used [D:\a\pc-care\pc-care\PCCare.csproj]
+D:\a\pc-care\pc-care\Program.cs(298,29): warning CS0219: The variable 'freed' is assigned but its value is never used [D:\a\pc-care\pc-care\PCCare.csproj]
+D:\a\pc-care\pc-care\Pages2.cs(17,22): warning CS0169: The field 'CleanPage.lastLbl' is never used [D:\a\pc-care\pc-care\PCCare.csproj]
+D:\a\pc-care\pc-care\Boost.cs(13,53): warning CS0649: Field 'StartItem.Hive' is never assigned to, and will always have its default value null [D:\a\pc-care\pc-care\PCCare.csproj]
+D:\a\pc-care\pc-care\Boost.cs(13,59): warning CS0649: Field 'StartItem.Sub' is never assigned to, and will always have its default value null [D:\a\pc-care\pc-care\PCCare.csproj]
+D:\a\pc-care\pc-care\Ui.cs(524,102): warning CS0649: Field 'TRow.Bold' is never assigned to, and will always have its default value false [D:\a\pc-care\pc-care\PCCare.csproj]
+D:\a\pc-care\pc-care\Uninst.cs(16,81): warning CS0649: Field 'Left.Ok' is never assigned to, and will always have its default value false [D:\a\pc-care\pc-care\PCCare.csproj]
+D:\a\pc-care\pc-care\Pages.cs(590,13): warning CS0414: The field 'AnalyzePage.target' is assigned but its value is never used [D:\a\pc-care\pc-care\PCCare.csproj]
+    11 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:08.33

@@ -1,0 +1,27 @@
+10:52:32 start
+10:52:32 cfg
+10:52:32 display 0 -> 1920x1080
+10:52:34 form
+10:52:34 shown
+10:52:44 scan 35
+10:52:44 page 0 begin
+10:52:44 page 0 saved
+10:52:44 page 1 begin
+10:52:45 page 1 saved
+10:52:45 page 2 begin
+10:52:45 page 2 saved
+10:52:45 page 3 begin
+10:52:46 page 3 saved
+10:52:46 page 4 begin
+10:52:46 page 4 saved
+10:52:46 page 5 begin
+10:52:47 page 5 saved
+10:52:47 page 6 begin
+10:52:47 page 6 saved
+10:52:47 page 7 begin
+10:52:48 page 7 saved
+10:52:48 page 8 begin
+10:52:48 page 8 saved
+10:52:48 page 9 begin
+10:52:48 page 9 saved
+10:52:49 done
